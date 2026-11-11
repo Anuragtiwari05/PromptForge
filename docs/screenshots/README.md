@@ -1,11 +1,15 @@
-# Screenshots for the README
+# Screenshots
 
-Capture these three, save them in this folder with these exact names, and the README picks them up.
+The pictures used in the main README, in the order of the flow:
 
-| File                    | What to capture                                                                                                                                                                                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `01-describe.png`       | The home page on the describe step, dark theme, desktop width (about 1280 px wide). Type a Hinglish idea such as `mujhe ek expense tracker banana hai` into the box so the multilingual point is visible. Crop to the PET track, the box and the Voice and language row. |
-| `02-forged.png`         | The result after forging: the three PET cards, the streamed prompt in the console and the score ring with its criteria. Dark theme, desktop width, scrolled so the score panel is in view. Use the Claude target so the XML sections show.                               |
-| `03-quality-report.png` | The "How PromptForge is tested" section at the bottom of the home page (after you have run `pnpm eval`): the four numbers and the table of 10 cases. Light theme, to show the second theme.                                                                              |
+| File                      | Step                                           |
+| ------------------------- | ---------------------------------------------- |
+| `01-describe.png`         | Describe the idea                              |
+| `02-questions.png`        | Answer a few questions                         |
+| `03-choose-tool.png`      | Choose the AI tool                             |
+| `04-summary.png`          | Check what was understood                      |
+| `05-pet-breakdown.png`    | The PET breakdown (Persona, Environment, Task) |
+| `06-prompt-and-score.png` | The prompt and its score (67)                  |
+| `07-refined.png`          | Version 2 after applying a suggestion (80)     |
 
-Tips: use a clean browser window, hide bookmarks, and export PNG at 2x if you can. Keep each file under 600 KB.
+Still to add once you have run `pnpm eval`: a screenshot of the "How PromptForge is tested" section at the bottom of the home page, saved here as `08-quality-report.png`.

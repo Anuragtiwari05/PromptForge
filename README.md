@@ -4,12 +4,28 @@ Say a rough idea in English or any Indian language, and PromptForge turns it int
 
 **Live demo:** coming soon. Add the link here after you deploy, and in `src/config/site.ts`.
 
-<!--
-Screenshots (see docs/screenshots/README.md for what to capture). Uncomment these once the files are in docs/screenshots/:
-![Describing an idea in Hinglish](docs/screenshots/01-describe.png)
-![A forged prompt with its PET cards and score](docs/screenshots/02-forged.png)
-![The quality report](docs/screenshots/03-quality-report.png)
--->
+## See it work
+
+A small gym owner in Andheri types a rough idea. PromptForge asks four short questions, then builds a prompt for Claude and scores it. One click on a suggestion lifts the score from 67 to 80.
+
+| 1. Describe the idea                                                                                                                       | 2. Answer a few questions                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| <img src="docs/screenshots/01-describe.png" alt="The describe step with a rough idea about a gym membership tracker typed in" width="400"> | <img src="docs/screenshots/02-questions.png" alt="Four short questions with choice buttons and one free-text box" width="400"> |
+| Type or speak in English or any Indian language. The Back and Restart buttons are always at the top.                                       | One batch of questions, in your language, with "You decide" on every one.                                                      |
+
+| 3. Choose your AI tool                                                                                                                                          | 4. Check what was understood                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/03-choose-tool.png" alt="Six AI tools to choose from: Claude, ChatGPT, Claude Code, Cursor, GitHub Copilot and Generic" width="400"> | <img src="docs/screenshots/04-summary.png" alt="A summary of the goal, language, tool, answers and assumptions" width="400"> |
+| Each tool gets the format it works best with.                                                                                                                   | Your answers and every assumption, written out before anything is built.                                                     |
+
+| 5. The PET breakdown                                                                                                                     | 6. The prompt and its score                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/05-pet-breakdown.png" alt="Three cards: Persona, Environment and Task, each with an Edit button" width="400"> | <img src="docs/screenshots/06-prompt-and-score.png" alt="The generated prompt with XML sections, and a score of 67 out of 100 with eight criteria and three suggestions" width="400"> |
+| Persona, Environment and Task, each editable.                                                                                            | A streamed prompt, a score with evidence, and one-click suggestions.                                                                                                                  |
+
+**7. Apply a suggestion.** The prompt is rewritten as version 2 and scored again: 67 becomes 80. Every change is kept as a version you can switch between.
+
+<img src="docs/screenshots/07-refined.png" alt="Version 2 of the prompt with a score of 80 out of 100" width="400">
 
 ## Features
 
@@ -19,6 +35,7 @@ Screenshots (see docs/screenshots/README.md for what to capture). Uncomment thes
 - **PET breakdown.** See and edit the Persona, Environment and Task before the prompt is written. Edit a card and the prompt is rebuilt.
 - **Quality score.** A separate AI scores the prompt on eight criteria with evidence, plus hard checks in code. One click applies a suggestion.
 - **Versions and Re-forge.** Every change is a version. Re-forge the same breakdown for another tool without answering again.
+- **Back and Restart** on every page, so you can step back through the flow or start a fresh idea. The browser's own back button works too.
 - **Voice input** in ten Indian languages, using the browser's own speech recognition (Chrome, Edge, Safari). No paid service.
 - **History** of your last 50 prompts, kept in your browser only.
 - **Share links.** A public read-only page for one version of a prompt, with a "Stop sharing" button that removes it at once.
@@ -168,4 +185,4 @@ See [`docs/DEPLOY.md`](docs/DEPLOY.md) for the exact checklist (Vercel, with Ren
 - [`docs/DESIGN.md`](docs/DESIGN.md): the design system, "monochrome precision"
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): why things are the way they are
 - [`docs/DEPLOY.md`](docs/DEPLOY.md): going live
-- [`docs/screenshots/README.md`](docs/screenshots/README.md): the three screenshots to capture
+- [`docs/screenshots/README.md`](docs/screenshots/README.md): the screenshots used above
