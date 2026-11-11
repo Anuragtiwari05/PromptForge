@@ -16,7 +16,7 @@ import { useVoiceInput, useVoiceSupport } from "@/lib/voice/use-voice-input";
 export const UNSUPPORTED_TIP = "Voice input needs Chrome, Edge or Safari";
 
 const selectClass =
-  "h-10 rounded-md border border-line-strong bg-transparent px-3 text-sm text-foreground transition-colors duration-150 hover:border-ink disabled:pointer-events-none disabled:opacity-60";
+  "h-11 rounded-md border border-line-strong bg-transparent px-3 text-base sm:h-10 sm:text-sm text-foreground transition-colors duration-150 hover:border-ink disabled:pointer-events-none disabled:opacity-60";
 
 /**
  * The microphone, the language and everything that goes with them. In a browser

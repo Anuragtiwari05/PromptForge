@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ClarifyStep } from "@/components/flow/clarify-step";
@@ -132,6 +133,10 @@ export function ForgeFlow({
   const [direction, setDirection] = useState<1 | -1>(1);
   // A History entry whose session is gone, shown read-only.
   const [savedCopy, setSavedCopy] = useState<HistoryEntry | null>(null);
+  // Looking back at the summary after a prompt was made (Back from the result).
+  const [reviewing, setReviewing] = useState(false);
+  // A prompt is being written or scored, so Back waits.
+  const [generating, setGenerating] = useState(false);
 
   const token = useRef<string | null>(null);
   // The last request, so "Try again" can repeat it with the same input.
@@ -322,18 +327,27 @@ export function ForgeFlow({
     setDirection(-1);
     setSession(null);
     setSavedCopy(null);
+    setReviewing(false);
     setChangingTool(false);
     setError(null);
   };
 
-  const step = savedCopy ? "saved" : stepFor(session, changingTool, forging);
+  const hasPrompt = (session?.versions.length ?? 0) > 0;
+  const inReview = reviewing && hasPrompt && !savedCopy;
+  const step = savedCopy
+    ? "saved"
+    : inReview
+      ? "summary"
+      : stepFor(session, changingTool, forging);
   const key = loading
     ? "loading"
     : savedCopy
       ? `saved-${savedCopy.sessionId}`
-      : step === "generate"
-        ? `generate-${session?.id}`
-        : stepKey(session, changingTool, forging);
+      : inReview
+        ? `review-${session?.id}`
+        : step === "generate"
+          ? `generate-${session?.id}`
+          : stepKey(session, changingTool, forging);
   const hasQuestions =
     session?.rounds.some((r) => r.questions.length > 0) ?? false;
   const motionProps = stepSlide(direction, reduced);
@@ -343,6 +357,66 @@ export function ForgeFlow({
     const last = retry.current;
     if (last) void run(last.kind, last.action, last.options);
   };
+
+  // Back goes one step toward the idea: result, summary, tool, questions, idea.
+  // The result's Back is a look at the summary, since a made prompt cannot be unmade.
+  const canGoBack =
+    !loading &&
+    !savedCopy &&
+    step !== "describe" &&
+    busy === null &&
+    !generating;
+  const goBack = () => {
+    if (!canGoBack) return;
+    focusNextHeading.current = true;
+    setDirection(-1);
+    setError(null);
+    if (inReview) {
+      setReviewing(false);
+      return;
+    }
+    switch (step) {
+      case "generate":
+        setReviewing(true);
+        return;
+      case "summary":
+        setChangingTool(true);
+        return;
+      case "target":
+        if (hasQuestions) editAnswers();
+        else startOver();
+        return;
+      case "clarify":
+        startOver();
+        return;
+    }
+  };
+
+  // The browser's and the phone's back button do the same as the Back button.
+  // One history entry is kept while the visitor is past the first step; pressing
+  // back uses it up, and a new one is added after the step changes.
+  const goBackRef = useRef(goBack);
+  useEffect(() => {
+    goBackRef.current = goBack;
+  });
+  const sentinel = useRef(false);
+  const [pops, setPops] = useState(0);
+  const pastFirstStep = !loading && step !== "describe" && step !== "saved";
+  useEffect(() => {
+    if (pastFirstStep && !sentinel.current) {
+      window.history.pushState({ promptforge: "step" }, "");
+      sentinel.current = true;
+    }
+  }, [pastFirstStep, step, pops]);
+  useEffect(() => {
+    const onPop = () => {
+      sentinel.current = false;
+      goBackRef.current();
+      setPops((count) => count + 1);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   return (
     <div className="flex flex-col gap-6">
@@ -427,11 +501,13 @@ export function ForgeFlow({
               busy={busy !== null}
               error={error}
               hasQuestions={hasQuestions}
+              reviewing={inReview}
               onForge={() => {
                 focusNextHeading.current = true;
                 setDirection(1);
                 setError(null);
-                setForging(true);
+                if (inReview) setReviewing(false);
+                else setForging(true);
               }}
               onEditAnswers={editAnswers}
               onChangeTool={() => {
@@ -451,6 +527,7 @@ export function ForgeFlow({
               autoStart={forging && session.status === "ready"}
               onSession={setSession}
               onStations={onStations}
+              onBusy={setGenerating}
               headingRef={headingRef}
             />
           )}
@@ -458,7 +535,19 @@ export function ForgeFlow({
       </AnimatePresence>
 
       {(savedCopy || (session && step !== "describe")) && (
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
+          {!savedCopy && step !== "describe" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canGoBack}
+              onClick={goBack}
+            >
+              <ArrowLeft aria-hidden="true" />
+              Back
+            </Button>
+          )}
           <Button
             type="button"
             variant="ghost"

@@ -324,7 +324,3 @@ A `loading.tsx` (on `/p/[slug]` or at the app root, which covers it) made missin
 ## Hosting
 
 Vercel is the main path (cron, Analytics and Speed Insights work with no setup). Both are free on Hobby, and are only loaded when the app runs on Vercel so other hosts make no failing requests. `render.yaml` and a section in `docs/DEPLOY.md` cover Render, where the cleanup job is a separate cron service calling the same route.
-
-## Footer links
-
-The author links are constants in `src/config/site.ts` and are left empty on purpose. A link with no URL is not drawn, so nothing points to a placeholder.

@@ -28,7 +28,7 @@ const SOURCE_LABEL = {
 } as const;
 
 const selectClass =
-  "h-10 rounded-md border border-line-strong bg-transparent px-3 text-sm text-foreground transition-colors duration-150 hover:border-ink disabled:pointer-events-none disabled:opacity-60";
+  "h-11 rounded-md border border-line-strong bg-transparent px-3 text-base sm:h-10 sm:text-sm text-foreground transition-colors duration-150 hover:border-ink disabled:pointer-events-none disabled:opacity-60";
 
 /**
  * Everything after "Forge prompt": the PET cards, the streaming prompt, the
@@ -41,6 +41,7 @@ export function GenerateView({
   autoStart,
   onSession,
   onStations,
+  onBusy,
   headingRef,
 }: {
   session: SessionView;
@@ -49,6 +50,8 @@ export function GenerateView({
   autoStart: boolean;
   onSession: (session: SessionView) => void;
   onStations?: (stations: StationStates) => void;
+  /** Called whenever a generation starts or ends, so Back can wait for it. */
+  onBusy?: (busy: boolean) => void;
   headingRef: React.Ref<HTMLHeadingElement>;
 }) {
   const reduced = useReducedMotion() ?? false;
@@ -165,6 +168,10 @@ export function GenerateView({
   }, []);
 
   const busy = gen.running;
+  useEffect(() => {
+    onBusy?.(gen.running);
+    return () => onBusy?.(false);
+  }, [gen.running, onBusy]);
   const forging = gen.running && gen.stage !== "score";
   const showLive = gen.streaming || gen.partial;
   const consoleText = showLive ? gen.text : (viewing?.content ?? "");
@@ -484,7 +491,7 @@ export function GenerateView({
                   disabled={busy}
                   onChange={(event) => setChange(event.target.value)}
                   placeholder="Make it shorter, or Add testing requirements"
-                  className="console-input h-11 min-w-0 flex-1 rounded-md border border-line bg-raised px-4 text-sm text-foreground transition-colors duration-150 outline-none placeholder:text-dim hover:border-line-strong focus:border-line-strong disabled:opacity-60"
+                  className="console-input h-11 min-w-0 flex-1 rounded-md border border-line bg-raised px-4 text-base text-foreground transition-colors duration-150 outline-none placeholder:text-dim hover:border-line-strong focus:border-line-strong disabled:opacity-60 sm:text-sm"
                 />
                 <Button
                   type="submit"

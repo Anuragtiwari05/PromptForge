@@ -17,7 +17,6 @@ import "./globals.css";
 import { DotGrid } from "@/components/dot-grid";
 import { IntroController } from "@/components/intro-controller";
 import { MotionProvider } from "@/components/motion-provider";
-import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/config/site";
 import { INTRO_INIT_SCRIPT } from "@/lib/intro-script";
@@ -128,6 +127,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Let the page use the full screen on phones with a notch; the footer keeps clear of the home bar.
+  viewportFit: "cover",
   colorScheme: "dark light",
 };
 
@@ -155,7 +156,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 pt-6 pb-16 sm:px-6 sm:pt-10 sm:pb-24">
               {children}
             </main>
-            <SiteFooter />
           </div>
         </MotionProvider>
         {/* Free on Vercel's Hobby plan. They only load on Vercel, so other hosts and local runs make no failing requests. */}

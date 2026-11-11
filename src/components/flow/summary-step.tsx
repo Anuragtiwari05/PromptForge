@@ -40,6 +40,7 @@ export function SummaryStep({
   onChangeTool,
   onRetry,
   headingRef,
+  reviewing = false,
 }: {
   session: SessionView;
   busy: boolean;
@@ -50,6 +51,8 @@ export function SummaryStep({
   onChangeTool: () => void;
   onRetry: () => void;
   headingRef: React.Ref<HTMLHeadingElement>;
+  /** A prompt already exists: show this as a read-only look back, with a way to return to it. */
+  reviewing?: boolean;
 }) {
   const lang = session.detectedLanguage?.code;
   const tool = session.target ? TARGET_INFO[session.target] : null;
@@ -161,9 +164,9 @@ export function SummaryStep({
           onClick={onForge}
           className="w-full sm:w-auto"
         >
-          Forge prompt
+          {reviewing ? "Back to prompt" : "Forge prompt"}
         </Button>
-        {hasQuestions && (
+        {!reviewing && hasQuestions && (
           <Button
             type="button"
             variant="outline"
@@ -173,14 +176,16 @@ export function SummaryStep({
             Edit answers
           </Button>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy}
-          onClick={onChangeTool}
-        >
-          Change tool
-        </Button>
+        {!reviewing && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={onChangeTool}
+          >
+            Change tool
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -126,7 +126,7 @@ export function DescribeStep({
             aria-describedby="idea-count"
             onChange={(event) => onIdeaChange(event.target.value)}
             placeholder="Describe what you want the AI to do, in English or any Indian language."
-            className="console-input block w-full resize-y rounded-md border border-line bg-raised px-4 py-3.5 font-mono text-[0.9375rem] leading-relaxed text-foreground transition-colors duration-150 outline-none placeholder:text-dim read-only:cursor-progress hover:border-line-strong focus:border-line-strong focus-visible:outline-none"
+            className="console-input block w-full resize-y rounded-md border border-line bg-raised px-4 py-3.5 font-mono text-base leading-relaxed text-foreground transition-colors duration-150 outline-none placeholder:text-dim read-only:cursor-progress hover:border-line-strong focus:border-line-strong focus-visible:outline-none sm:text-[0.9375rem]"
           />
         </div>
 
@@ -251,7 +251,7 @@ export function DescribeStep({
                   readOnly={busy}
                   aria-describedby="context-help context-count"
                   onChange={(event) => onContextChange(event.target.value)}
-                  className="console-input block w-full resize-y rounded-md border border-line bg-raised px-4 py-3.5 font-mono text-[0.875rem] leading-relaxed text-foreground transition-colors duration-150 outline-none placeholder:text-dim hover:border-line-strong focus:border-line-strong focus-visible:outline-none"
+                  className="console-input block w-full resize-y rounded-md border border-line bg-raised px-4 py-3.5 font-mono text-base leading-relaxed text-foreground transition-colors duration-150 outline-none placeholder:text-dim hover:border-line-strong focus:border-line-strong focus-visible:outline-none sm:text-[0.875rem]"
                 />
                 <p id="context-help" className="text-sm text-muted-foreground">
                   {contextHelp}

@@ -104,7 +104,7 @@ Then open the site and forge one prompt end to end, and share it, to be sure Tur
 
 ### 8. Fill in the last details
 
-- `src/config/site.ts`: `AUTHOR_GITHUB_URL`, `AUTHOR_LINKEDIN_URL` and `LIVE_DEMO_URL`.
+- `src/config/site.ts`: `LIVE_DEMO_URL`.
 - README: the live demo link and the three screenshots (see `docs/screenshots/README.md`).
 - Optional: run `pnpm eval` with the production `DATABASE_URL` so the "How PromptForge is tested" section on the live site shows your numbers. The page refreshes that section once an hour.
 
