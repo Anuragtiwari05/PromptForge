@@ -3,124 +3,82 @@
 @import "shadcn/tailwind.css";
 
 /*
- * PromptForge design tokens. See docs/DESIGN.md.
+ * PromptForge design tokens: monochrome precision. See docs/DESIGN.md.
  *
- * Theme switching: the inline script in the root layout sets data-theme on
- * <html> before first paint. The prefers-color-scheme block below is only a
- * fallback for when scripts are disabled.
+ * Dark is the default. The inline script in the root layout sets data-theme
+ * on <html> before first paint; with scripts off the page stays dark.
  */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Factory floor palette, light */
-  --background: #e4e6e3; /* aluminium: page */
-  --surface: #f3f4f2; /* panels and cards */
-  --housing: #2f3d38; /* machine green: console, rail track */
-  --housing-ink: #e8ece6; /* text on housing */
-  --housing-muted: #b4bdb8; /* secondary text on housing */
-  --ink: #1b2220;
-  --muted: #5b6662;
-  --line: #c9cec9;
-  --signal: #f2c230; /* robot yellow: actions, active states */
-  --signal-ink: #1b2220; /* text on signal, in both themes */
-  --led-ok: #3d9d67; /* adjusted from #3FA36B for contrast, see DECISIONS.md */
-  --fault: #bc352b; /* adjusted from #D2463C for contrast */
-  --focus: #2362cb; /* adjusted from #2F6FDB for contrast */
+  --background: #000000;
+  --surface: #0a0a0a;
+  --raised: #141414;
+  --line: #262626;
+  --line-strong: #404040;
+  --ink: #fafafa;
+  --muted: #a3a3a3;
+  --dim: #808080;
+  --fault: #ef4444;
 
-  /* Machined edge: a 1px top highlight inside the border */
-  --edge-highlight: rgb(255 255 255 / 0.65);
-  --edge-shade: rgb(27 34 32 / 0.08);
-
-  /* Subtle fill for shadcn components that use bg-muted */
-  --muted-fill: #ebedea;
+  /* Dot grid and its spotlight (decorative, so contrast is not required) */
+  --grid-dot: #262626;
+  --grid-dot-lit: rgb(250 250 250 / 0.6);
 
   /* Motion: mirrors src/lib/motion.ts */
   --motion-fast: 150ms;
-  --motion-base: 200ms;
-  --motion-slow: 300ms;
-
-  /* Radii: panel 10px, button 8px, inner elements 6px */
-  --radius: 0.625rem;
+  --motion-base: 250ms;
+  --motion-slow: 400ms;
 
   /* shadcn/ui variable names, mapped onto the tokens above */
   --foreground: var(--ink);
   --card: var(--surface);
   --card-foreground: var(--ink);
-  --popover: var(--surface);
+  --popover: var(--raised);
   --popover-foreground: var(--ink);
-  --primary: var(--signal);
-  --primary-foreground: var(--signal-ink);
-  --secondary: var(--surface);
+  --primary: var(--ink);
+  --primary-foreground: var(--background);
+  --secondary: var(--raised);
   --secondary-foreground: var(--ink);
   --muted-foreground: var(--muted);
-  --accent: var(--muted-fill);
+  --accent: var(--raised);
   --accent-foreground: var(--ink);
   --destructive: var(--fault);
   --border: var(--line);
   --input: var(--line);
-  --ring: var(--focus);
+  --ring: var(--line-strong);
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
+[data-theme="light"] {
+  color-scheme: light;
 
-  --background: #141a18;
-  --surface: #1d2522;
-  --housing: #2a3632;
-  --housing-ink: #e8ece6;
-  --housing-muted: #aeb8b3;
-  --ink: #e5e8e3;
-  --muted: #9aa5a0;
-  --line: #33403b;
-  --signal: #f2c230;
-  --signal-ink: #1b2220;
-  --led-ok: #56c285;
-  --fault: #ee6a5f;
-  --focus: #6c9bf0;
+  --background: #ffffff;
+  --surface: #fafafa;
+  --raised: #f2f2f2;
+  --line: #e5e5e5;
+  --line-strong: #d4d4d4;
+  --ink: #0a0a0a;
+  --muted: #525252;
+  --dim: #6b6b6b;
+  --fault: #d52222; /* adjusted from #DC2626 so it passes AA on raised, see DECISIONS.md */
 
-  --edge-highlight: rgb(255 255 255 / 0.05);
-  --edge-shade: rgb(0 0 0 / 0.35);
-  --muted-fill: #242d2a;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-
-    --background: #141a18;
-    --surface: #1d2522;
-    --housing: #2a3632;
-    --housing-ink: #e8ece6;
-    --housing-muted: #aeb8b3;
-    --ink: #e5e8e3;
-    --muted: #9aa5a0;
-    --line: #33403b;
-    --led-ok: #56c285;
-    --fault: #ee6a5f;
-    --focus: #6c9bf0;
-    --edge-highlight: rgb(255 255 255 / 0.05);
-    --edge-shade: rgb(0 0 0 / 0.35);
-    --muted-fill: #242d2a;
-  }
+  --grid-dot: #e5e5e5;
+  --grid-dot-lit: rgb(10 10 10 / 0.5);
 }
 
 @theme inline {
-  /* Design tokens as Tailwind colours: bg-surface, text-ink, border-line ... */
+  /* Tokens as Tailwind colours: bg-surface, bg-raised, border-line, text-ink, text-dim ... */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
-  --color-housing: var(--housing);
-  --color-housing-ink: var(--housing-ink);
-  --color-housing-muted: var(--housing-muted);
-  --color-ink: var(--ink);
+  --color-raised: var(--raised);
   --color-line: var(--line);
-  --color-signal: var(--signal);
-  --color-signal-ink: var(--signal-ink);
-  --color-led-ok: var(--led-ok);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
   --color-fault: var(--fault);
-  --color-focus: var(--focus);
 
   /* shadcn names. text-muted-foreground is the "muted" text token. */
   --color-card: var(--card);
@@ -131,7 +89,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted-fill);
+  --color-muted: var(--raised);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
@@ -140,20 +98,26 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* sm 6px inner, md 8px buttons, lg 10px panels */
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  /* Sharp corners: 4px inner, 6px controls, 8px panels */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 
-  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-/* Generates the ease-mechanical utility and the --ease-mechanical variable. */
+/* Type scale. Strong contrast between the headline and small text. */
 @theme {
-  --ease-mechanical: cubic-bezier(0.3, 0, 0.1, 1);
+  --text-display: clamp(3.25rem, 10vw, 7rem);
+  --text-display--line-height: 0.92;
+  --text-display--letter-spacing: -0.055em;
+  --text-headline: clamp(1.125rem, 2.2vw, 1.5rem);
+  --text-headline--line-height: 1.4;
+  --text-headline--letter-spacing: -0.015em;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -171,51 +135,105 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--focus);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: var(--signal);
-    color: var(--signal-ink);
+    background: var(--ink);
+    color: var(--background);
   }
-}
-
-/* A machined panel: 1px border and a subtle inset highlight on the top edge. */
-@utility machined {
-  background-color: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow:
-    inset 0 1px 0 var(--edge-highlight),
-    inset 0 -1px 0 var(--edge-shade);
-}
-
-/* Engraved machine-plate headings: Archivo at its wider widths. */
-@utility font-plate {
-  font-family: var(--font-heading);
-  font-stretch: 118%;
-  font-weight: 650;
-  letter-spacing: 0.005em;
 }
 
 /* Theme toggle shows the icon for the theme you would switch to. */
-.theme-icon-dark {
+.theme-icon-light {
   display: none;
 }
-[data-theme="dark"] .theme-icon-light {
+[data-theme="light"] .theme-icon-dark {
   display: none;
 }
-[data-theme="dark"] .theme-icon-dark {
+[data-theme="light"] .theme-icon-light {
   display: inline-block;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .theme-icon-light {
+
+/* The idea console: block caret in ink where the browser supports it. */
+.console-input {
+  caret-color: var(--ink);
+  caret-shape: block;
+}
+
+/* Block cursor shown at the end of streamed output. */
+.cursor-block {
+  animation: cursor-blink 1.05s steps(1) infinite;
+}
+@keyframes cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Dot grid background with a mouse spotlight. */
+.dot-grid {
+  background-image: radial-gradient(
+    circle at center,
+    var(--grid-dot) 1px,
+    transparent 1.5px
+  );
+  background-size: 24px 24px;
+}
+.dot-spot {
+  background-image: radial-gradient(
+    circle at center,
+    var(--grid-dot-lit) 1px,
+    transparent 1.5px
+  );
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(
+    circle 170px at var(--mx, -999px) var(--my, -999px),
+    #000 0%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    circle 170px at var(--mx, -999px) var(--my, -999px),
+    #000 0%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity var(--motion-slow) ease;
+}
+.dot-spot[data-active="true"] {
+  opacity: 1;
+}
+/* No spotlight on touch screens. */
+@media (hover: none), (pointer: coarse) {
+  .dot-spot {
     display: none;
   }
-  :root:not([data-theme]) .theme-icon-dark {
-    display: inline-block;
-  }
+}
+
+/*
+ * Page load sequence. The inline script sets data-intro="play" on <html>
+ * only when the sequence will run, so these start states never apply with
+ * scripts off, with reduced motion, or on a repeat visit in the same tab.
+ */
+html[data-intro="play"] [data-intro-item="decode"],
+html[data-intro="play"] [data-intro-item="rise"] {
+  opacity: 0;
+}
+html[data-intro="play"] [data-intro-item="rise"] {
+  transform: translateY(16px);
+}
+html[data-intro="play"] [data-intro-item="mask"] {
+  transform: translateY(105%);
+}
+html[data-intro="play"] [data-intro-item="draw"] {
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
 /* Reduced motion: no movement, only instant state changes. */
@@ -227,5 +245,12 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .cursor-block {
+    animation: none;
+    opacity: 1;
+  }
+  .dot-spot {
+    display: none;
   }
 }

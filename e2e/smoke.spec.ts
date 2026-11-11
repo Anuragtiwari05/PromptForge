@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Colours from docs/DESIGN.md, as the browser reports them.
+// Page background colours from docs/DESIGN.md, as the browser reports them.
 const PAGE_BG = {
-  light: "rgb(228, 230, 227)", // #E4E6E3
-  dark: "rgb(20, 26, 24)", // #141A18
+  dark: "rgb(0, 0, 0)", // #000000
+  light: "rgb(255, 255, 255)", // #FFFFFF
 };
 
 function trackProblems(page: Page): string[] {
@@ -26,15 +26,22 @@ test("the page loads with the idle forge shell and no console errors", async ({
   await page.goto("/");
 
   await expect(page).toHaveTitle("PromptForge");
-  await expect(page.getByText("PromptForge", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "PromptForge" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Say your idea in any language. Get a prompt your AI tool understands.",
+    ),
+  ).toBeVisible();
 
-  // Three-step rail, Describe is the current step.
-  const steps = page
-    .getByRole("navigation", { name: "Progress" })
-    .locator("li");
-  await expect(steps).toHaveText(["Describe", "Clarify", "Prompt"]);
-  await expect(steps.first()).toHaveAttribute("aria-current", "step");
+  // The PET track is at rest: all three stations waiting.
+  const stations = page.getByRole("list", { name: "Forge progress" });
+  await expect(stations.getByRole("listitem")).toHaveText([
+    "Persona: waiting",
+    "Environment: waiting",
+    "Task: waiting",
+  ]);
 
   await expect(page.getByLabel("Your idea")).toBeEditable();
   await expect(
@@ -44,10 +51,22 @@ test("the page loads with the idle forge shell and no console errors", async ({
   expect(problems).toEqual([]);
 });
 
-test("the theme toggle switches both ways and the choice survives a reload", async ({
+test("the development-only forging preview is not in the production build", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByTestId("forge-preview")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Preview forging" }),
+  ).toHaveCount(0);
+  await expect(page.getByTestId("light-beam")).toHaveCount(0);
+});
+
+test("the theme is dark by default, toggles both ways and survives a reload", async ({
   page,
 }) => {
   const problems = trackProblems(page);
+  // Dark is the default even when the system asks for light.
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
 
@@ -56,39 +75,87 @@ test("the theme toggle switches both ways and the choice survives a reload", asy
     name: "Switch between light and dark theme",
   });
 
-  await expect(html).toHaveAttribute("data-theme", "light");
-  expect(await bodyBackground(page)).toBe(PAGE_BG.light);
-
-  await toggle.click();
   await expect(html).toHaveAttribute("data-theme", "dark");
   expect(await bodyBackground(page)).toBe(PAGE_BG.dark);
 
-  // A manual choice persists across reloads, even though the system says light.
+  await toggle.click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  expect(await bodyBackground(page)).toBe(PAGE_BG.light);
+
+  // A manual choice persists across reloads.
   await page.reload();
-  await expect(html).toHaveAttribute("data-theme", "dark");
-  expect(await bodyBackground(page)).toBe(PAGE_BG.dark);
-
-  await toggle.click();
   await expect(html).toHaveAttribute("data-theme", "light");
   expect(await bodyBackground(page)).toBe(PAGE_BG.light);
+
+  await toggle.click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  expect(await bodyBackground(page)).toBe(PAGE_BG.dark);
 
   expect(problems).toEqual([]);
 });
 
-test("the theme follows the system setting by default, with no flash", async ({
+test("the first paint is already in the saved theme, with no flash", async ({
   page,
 }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => localStorage.setItem("pf-theme", "light"));
 
-  // Check the very first frame after parsing, before React has hydrated.
+  // Look at the document as soon as it is parsed, before React hydrates.
   await page.goto("/", { waitUntil: "commit" });
   await page.waitForFunction(() => document.readyState !== "loading");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  expect(await bodyBackground(page)).toBe(PAGE_BG.dark);
-
-  // And it keeps following the system until the visitor chooses.
-  await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await bodyBackground(page)).toBe(PAGE_BG.light);
+});
+
+test("the page load sequence plays once per visit", async ({ page }) => {
+  const html = page.locator("html");
+
+  await page.goto("/");
+  // The sequence ends within about 1.2 s and marks itself done.
+  await expect(html).toHaveAttribute("data-intro", "done", { timeout: 4000 });
+  expect(await page.evaluate(() => sessionStorage.getItem("pf-intro"))).toBe(
+    "1",
+  );
+
+  // A reload in the same tab does not replay it: the start states never apply.
+  await page.reload();
+  await expect(html).not.toHaveAttribute("data-intro", /./);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "PromptForge" }),
+  ).toBeVisible();
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("everything appears at once: no decoding, no spotlight", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // The sequence never starts, so nothing is hidden and nothing decodes.
+    await expect(page.locator("html")).not.toHaveAttribute("data-intro", /./);
+    const heading = page.getByRole("heading", {
+      level: 1,
+      name: "PromptForge",
+    });
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveText("PromptForge");
+    expect(await heading.evaluate((el) => getComputedStyle(el).opacity)).toBe(
+      "1",
+    );
+
+    // The wordmark text is its real colour at once, never transparent.
+    const realText = heading.locator("span").first();
+    expect(
+      await realText.evaluate((el) => getComputedStyle(el).color),
+    ).not.toBe("rgba(0, 0, 0, 0)");
+
+    // The spotlight layer is switched off.
+    const spot = page.locator(".dot-spot");
+    expect(await spot.evaluate((el) => getComputedStyle(el).display)).toBe(
+      "none",
+    );
+  });
 });
 
 test("GET /api/health reports status and service flags without secrets", async ({

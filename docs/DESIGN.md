@@ -1,109 +1,134 @@
 # PromptForge design system
 
-Every phase follows this document. The tokens live in `src/app/globals.css`, and `src/design-tokens.test.ts` fails the build if a pair stops meeting WCAG AA.
+Every phase follows this document. The tokens live in `src/app/globals.css`, and `src/design-tokens.test.ts` fails the build if a text and background pair stops meeting WCAG AA.
 
-## Direction: the factory floor
+## Direction: monochrome precision
 
-PromptForge is a machine that takes a rough idea and machines it into a precise prompt. The visual language comes from industrial robotics: brushed aluminium panels, machine-green housings, robot-arm yellow for anything that moves or takes action, and small LED status lights. It should feel professional, calm and engineered, not sci-fi and not like a typical AI product.
+Pure black and white, sharp and confident, like a high-end developer tool. No colour at all except red for errors. All the personality comes from typography, spacing, contrast and motion. It must look professional and premium, never like a generic AI product.
 
 ## Colour
 
-Light and dark values. Light uses three shades adjusted for contrast, marked with an asterisk (see DECISIONS.md).
+Dark is the default. The page is dark for every visitor until they choose light with the toggle.
 
-| Token                   | CSS variable   | Light       | Dark      | Use                                                                |
-| ----------------------- | -------------- | ----------- | --------- | ------------------------------------------------------------------ |
-| background (aluminium)  | `--background` | `#E4E6E3`   | `#141A18` | Page background                                                    |
-| surface (panel)         | `--surface`    | `#F3F4F2`   | `#1D2522` | Panels and cards                                                   |
-| housing (machine green) | `--housing`    | `#2F3D38`   | `#2A3632` | Output console, rail track                                         |
-| ink                     | `--ink`        | `#1B2220`   | `#E5E8E3` | Main text                                                          |
-| muted                   | `--muted`      | `#5B6662`   | `#9AA5A0` | Secondary text                                                     |
-| line                    | `--line`       | `#C9CEC9`   | `#33403B` | Borders and dividers                                               |
-| signal (robot yellow)   | `--signal`     | `#F2C230`   | `#F2C230` | Primary actions, active states. Text on it is always ink `#1B2220` |
-| led-ok                  | `--led-ok`     | `#3D9D67`\* | `#56C285` | Success, step done                                                 |
-| fault                   | `--fault`      | `#BC352B`\* | `#EE6A5F` | Errors                                                             |
-| focus                   | `--focus`      | `#2362CB`\* | `#6C9BF0` | Focus rings and links                                              |
+| Token       | CSS variable    | Dark (default) | Light       | Use                         |
+| ----------- | --------------- | -------------- | ----------- | --------------------------- |
+| background  | `--background`  | `#000000`      | `#FFFFFF`   | Page                        |
+| surface     | `--surface`     | `#0A0A0A`      | `#FAFAFA`   | Panels                      |
+| raised      | `--raised`      | `#141414`      | `#F2F2F2`   | Input console, hover states |
+| line        | `--line`        | `#262626`      | `#E5E5E5`   | Borders and dividers        |
+| line-strong | `--line-strong` | `#404040`      | `#D4D4D4`   | Hovered and focused borders |
+| ink         | `--ink`         | `#FAFAFA`      | `#0A0A0A`   | Main text                   |
+| muted       | `--muted`       | `#A3A3A3`      | `#525252`   | Secondary text              |
+| dim         | `--dim`         | `#808080`\*    | `#6B6B6B`\* | Hints and placeholders      |
+| fault       | `--fault`       | `#EF4444`      | `#D52222`\* | Errors only                 |
 
-Two helper tokens cover text on the green housing: `--housing-ink` `#E8ECE6` for primary text and `--housing-muted` (`#B4BDB8` light, `#AEB8B3` dark) for secondary text. `--signal-ink` is `#1B2220` in both themes.
+\* Adjusted from the original brief to pass WCAG AA. See DECISIONS.md.
+
+- The primary button is inverted: `ink` background with `background` text, which is white on black in dark mode and black on white in light mode.
+- `fault` is for errors only and is always paired with an icon and text.
+- Success is a check icon in ink, not green. Status never relies on colour alone.
+- Everything else is pure greyscale. A test fails if a non-grey token appears.
 
 ### Using the tokens in code
 
-Tailwind classes: `bg-background`, `bg-surface`, `bg-housing`, `text-ink`, `text-muted-foreground` (the muted token), `border-line`, `bg-signal`, `text-signal-ink`, `text-led-ok`, `text-fault`, `ring-focus`.
+Tailwind classes: `bg-background`, `bg-surface`, `bg-raised`, `border-line`, `border-line-strong`, `text-ink` or `text-foreground`, `text-muted-foreground` (the muted token), `text-dim`, `text-fault`.
 
-shadcn/ui names are mapped onto the same tokens so its components pick up the theme: `primary` is signal, `card` is surface, `border` is line, `ring` is focus, `destructive` is fault. One trap: shadcn's `bg-muted` is a subtle fill (`--muted-fill`), while the design token called "muted" is text and is `text-muted-foreground`.
+shadcn/ui names map onto the same tokens: `primary` is ink, `card` is surface, `border` is line, `ring` is line-strong, `destructive` is fault. One trap: shadcn's `bg-muted` is the `raised` fill, while the design token called "muted" is text and is `text-muted-foreground`.
 
 ### Contrast rules
 
-- Body and secondary text meet 4.5:1 on both the page and panel colours in both themes.
-- Yellow is never used as the only indicator on a light panel (1.5:1). Pair it with ink text, a border, or put it on the housing, where it reaches 6.8:1.
-- State is never colour alone. LEDs always have an accessible name, and step labels carry the same information as text.
+- `ink`, `muted`, `dim` and `fault` meet 4.5:1 on `background`, `surface` and `raised` in both themes.
+- Borders (`line`, `line-strong`) are deliberately subtle. Every bordered control is also identified by a visible label and a `raised` fill that differs from its panel, so the border is never the only cue.
+- The decorative dot grid is not text and is not held to a ratio.
 
 ## Theme
 
-The page follows the system setting by default and the visitor can override it with the toggle. An inline script in `<head>` sets `data-theme` on `<html>` before first paint from the saved choice (`localStorage`, key `pf-theme`) or from `prefers-color-scheme`, so there is no flash. A CSS `prefers-color-scheme` block is the fallback when scripts are off.
+Dark by default. The visitor can switch with the toggle and the choice is saved (`localStorage`, key `pf-theme`). An inline script in `<head>` sets `data-theme` on `<html>` before first paint, so there is no flash. Without scripts the page stays dark.
 
 Do not use `dark:` for colour. Tokens already switch with the theme. If a `dark:` variant is ever needed it matches `[data-theme="dark"]`.
 
 ## Type
 
-| Role                 | Font                           | Notes                                                                             |
-| -------------------- | ------------------------------ | --------------------------------------------------------------------------------- |
-| Display and headings | Archivo (variable, width axis) | Utility `font-plate`: width 118%, weight 650. Used for the wordmark and headings. |
-| Body and interface   | IBM Plex Sans (400, 500, 600)  | Default font.                                                                     |
-| Generated prompt     | IBM Plex Mono (400, 500)       | Only inside the output console. Utility `font-mono`.                              |
+| Role                          | Font       | Notes                                                                     |
+| ----------------------------- | ---------- | ------------------------------------------------------------------------- |
+| Everything in the interface   | Geist Sans | Loaded with `next/font/google`, as the Next.js docs describe.             |
+| Input console, generated text | Geist Mono | Only in the idea console, the output console and other code-like content. |
 
-Sentence case everywhere. No all-caps labels and no small monospace labels.
+Scale, defined in `globals.css`:
+
+| Class           | Size                               | Use                                              |
+| --------------- | ---------------------------------- | ------------------------------------------------ |
+| `text-display`  | 3.25rem to 7rem, tracking -5.5%    | The wordmark. Semibold, tight, line height 0.92. |
+| `text-headline` | 1.125rem to 1.5rem, tracking -1.5% | The one-line description.                        |
+| `text-base`     | 1rem                               | Body                                             |
+| `text-sm`       | 0.875rem                           | Labels and hints                                 |
+
+Strong contrast between the huge wordmark and small body text is intentional. Sentence case everywhere. No all-caps labels.
+
+Geist Mono has no Indian-script glyphs, so Hindi, Tamil and other text typed into the console falls back to the system font for those characters.
 
 ## Layout
 
-Left aligned, a single column with a maximum width of 1100px, 16px side gutters on phones and 24px from the `sm` breakpoint. The forge panel is the hero: the first thing a visitor sees is the input box with one plain line explaining what it does. No marketing headline and no stats.
+Left aligned, a single column with a maximum width of 1100px, 16px side gutters on phones and 24px from the `sm` breakpoint, generous whitespace. The forge panel is the hero: the big wordmark, one plain line, then the panel.
 
 ```
+                                         [theme]
+PromptForge
+Say your idea in any language. Get a prompt your AI tool understands.
+
 +--------------------------------------------------+
-| PromptForge                        [theme]       |
-+--------------------------------------------------+
-| One line: what this does                         |
+| (o)--------------(o)--------------(o)            |
+| Persona       Environment          Task          |
+|                                                  |
+| Your idea                                        |
 | +----------------------------------------------+ |
-| | Describe  ====  Clarify  ====  Prompt        | |
-| | +------------------------------------------+ | |
-| | | idea input              [mic] [language] | | |
-| | +------------------------------------------+ | |
-| |                          [Forge prompt]      | |
+| | console input (Geist Mono)                   | |
 | +----------------------------------------------+ |
-| Quality report strip (added in Phase 7)          |
+| [mic]                          [Forge prompt]    |
 +--------------------------------------------------+
 ```
 
-The mic and language selector arrive with voice input. They are not drawn before they work.
+On mobile everything stacks and the PET track stays horizontal. The language selector is not drawn: it needs the list of voice languages the browser supports, which arrives with voice input. The mic button is present but disabled until then.
 
 ## Surfaces
 
-| Element                       | Radius | Tailwind       |
-| ----------------------------- | ------ | -------------- |
-| Panels                        | 10px   | `rounded-lg`   |
-| Buttons                       | 8px    | `rounded-md`   |
-| Inner elements (inputs, rail) | 6px    | `rounded-sm`   |
-| Chips                         | full   | `rounded-full` |
+| Element                  | Radius | Tailwind       |
+| ------------------------ | ------ | -------------- |
+| Panels                   | 8px    | `rounded-lg`   |
+| Buttons, console, inputs | 6px    | `rounded-md`   |
+| Smaller inner elements   | 4px    | `rounded-sm`   |
+| Chips and nodes          | full   | `rounded-full` |
 
-Inner elements always use a smaller radius than their container. Avoid generic soft drop shadows. Use the `machined` utility for panels: a 1px border plus an inset highlight on the top edge and an inset shade on the bottom edge, so the panel reads as a machined edge. Controls press down 1px and swap the highlight for an inset shadow.
+Inner elements always use a smaller radius than their container. 1px borders, no shadows, no blur, no gradients except the radial masks that draw the dot grid.
+
+## Signature elements
+
+1. **Decoding wordmark.** On first load of a visit, "PromptForge" decodes from random characters into the real letters, left to right, in about 800 ms. The real text is always in the DOM for screen readers; the scrambled text is a visual overlay. It plays once per visit (remembered in `sessionStorage`, key `pf-intro`).
+2. **Dot grid spotlight.** A fine dot grid in the `line` colour. A spotlight follows the mouse and brightens nearby dots. It is hidden on touch devices and with reduced motion, and no listeners are attached in those cases.
+3. **PET track.** Persona, Environment and Task as three nodes joined by a thin line. Idle nodes are outlined circles. While forging, a fill travels along the line and each node fills solid with a check mark as it completes.
+4. **Light beam border.** While forging, a thin white streak travels around the border of the output console (an animated SVG stroke). It stops when forging finishes.
 
 ## Motion
 
-- One signature moment: while a prompt is generated, the three PET stations (Persona, Environment, Task) activate one after another along the rail like an assembly line. Each station's LED goes from idle to working to done, and the prompt streams into the output console.
-- Motion that answers an action: the rail slides between steps, question chips press down like physical buttons, and the mic shows a live level meter made of LED bars.
-- Durations stay between 150 and 300 ms. Tokens are in `src/lib/motion.ts` (`DURATION`, `EASE`) and as CSS variables (`--motion-fast`, `--motion-base`, `--motion-slow`, `ease-mechanical`).
-- Never use: scroll-triggered fade-ins on every section, floating blobs, gradient text, glassmorphism, sparkle icons or purple gradients.
-- Reduced motion: `MotionProvider` applies `reducedMotion="user"`, `useTransition()` returns zero duration, and a global CSS rule removes CSS transitions and animations. Movement becomes instant state changes.
+The `motion` package, with shared tokens and presets in `src/lib/motion.ts`. Every animation needs a purpose. Durations mostly sit between 150 and 400 ms with smooth spring or expo-out easing.
 
-## LED states
+| Moment       | What moves                                                                                                                                                                                            |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page load    | One sequence under 1.2 s: wordmark decodes, description reveals upward from behind a mask, the forge panel rises and fades in, the PET track draws left to right. `INTRO_TIMELINE` holds the timings. |
+| Typing       | Solid block caret in ink (`caret-shape: block` where supported, so it degrades to a normal ink caret). The console border brightens to `line-strong` on hover and focus.                              |
+| Buttons      | Press scales to 0.97. Outline buttons fill with an inverted colour that sweeps in from the left on hover.                                                                                             |
+| Step changes | Content slides horizontally with a short crossfade and focus moves to the new step heading (`stepSlide`).                                                                                             |
+| Forging      | The PET track fills node by node, the light beam runs around the console, the prompt streams in with a block cursor at the end.                                                                       |
 
-`<Led state="idle | working | done | fault" />`
+Presets ready for later phases: `scoreRing` and `countUp` (score counting up with a ring drawing), `PRESS.chip` (question chips pressing like keys), `meterBarHeights` (a mic level meter of thin vertical bars).
 
-| State   | Look                             |
-| ------- | -------------------------------- |
-| idle    | Outline only                     |
-| working | Filled signal yellow with a halo |
-| done    | Filled led-ok green              |
-| fault   | Filled fault red                 |
+Reduced motion: the wordmark appears without decoding, the intro start states never apply, the spotlight and beam are off, `createTransition` and `createSpring` return zero duration, and a global CSS rule removes transitions and animations. Everything becomes an instant state change.
+
+Never use: colour gradients, gradient text, glassmorphism or blur, floating blobs, sparkle icons, or fade-in on every section while scrolling.
+
+### Previewing the forging animation
+
+In `pnpm dev` only, a "Development only" strip under the console has a "Preview forging" button that plays the PET track fill, the light beam and a streamed line of text. It is guarded by `NODE_ENV !== "production"`, and a Playwright test confirms it is absent from the production build.
 
 ## Copy
 

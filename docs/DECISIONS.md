@@ -1,6 +1,6 @@
 # Decisions
 
-One short paragraph per decision made in Phase 0. Newest phases add to the bottom.
+One short paragraph per decision. Phase 0 decisions come first; entries whose heading says superseded were replaced by the Phase 1 design overhaul and are kept for history. Phase 1 decisions are at the bottom.
 
 ## Node 26 in `.nvmrc`
 
@@ -22,11 +22,11 @@ ESLint 10 exists, but `eslint-config-next` 16.4.6 is built and tested against ES
 
 `shadcn init` added an unpinned third-party package named `cn` and re-exported `cn` from it. That is a three-line helper, so `src/lib/utils.ts` implements it with `clsx` and `tailwind-merge`, which were already dependencies, and the `cn` package was removed. The generated Button was rewritten to match the design system (8px radius, yellow primary, physical press). `radix-ui` and `shadcn` are pinned to exact versions.
 
-## Contrast adjustments to three light-theme colours
+## Contrast adjustments to three light-theme colours (superseded in Phase 1)
 
 The spec asked for every text and background pair to meet WCAG AA. Three light values failed, so they were darkened in lightness only: focus `#2F6FDB` to `#2362CB` (links reached 3.8:1, now above 4.5:1), fault `#D2463C` to `#BC352B` (error text reached 3.6:1), and led-ok `#3FA36B` to `#3D9D67` (LED against the panel was 2.9:1, needs 3:1). All dark values and the signal yellow are unchanged. Yellow on a light panel is only 1.5:1, so it is never used as the sole indicator there; text on yellow is always ink at 9.7:1. `src/design-tokens.test.ts` now checks all pairs on every test run.
 
-## Extra tokens for text on the housing and for shadcn
+## Extra tokens for text on the housing and for shadcn (superseded in Phase 1)
 
 The spec has no colour for text on the machine-green housing, so `--housing-ink` (`#E8ECE6`) and `--housing-muted` were added and tested for contrast. shadcn's `bg-muted` needs a subtle fill, so `--muted-fill` exists. The spec's "muted" text token is exposed as `text-muted-foreground`, which is the name shadcn components already use.
 
@@ -46,19 +46,19 @@ Cloudflare publishes dummy keys that always pass. They are in `.env.local` only,
 
 `GET /api/health` returns `status`, `time`, `llmMock` and a `services` object with a boolean each for `groq`, `gemini`, `database` and `turnstile`. A service counts as configured when its key and model names (or connection string) are present. If the environment is invalid it returns 503 with the names of the broken variables only. It sends `Cache-Control: no-store`.
 
-## Theme handling
+## Theme handling (changed in Phase 1: dark is now the default, no system following)
 
 The theme is stored as `light` or `dark` under `pf-theme` in `localStorage`, and the inline `<head>` script follows the pattern from the Next.js "preventing flash before hydration" guide. With nothing stored it follows the system setting live. The toggle flips between the two themes and always saves an explicit choice. There is no third "back to system" control in Phase 0, to keep the header to one button; add one if it proves needed.
 
-## What the idle shell leaves out
+## What the idle shell leaves out (updated in Phase 1)
 
 The layout sketch shows a mic button and a language selector. Neither can work until voice input exists, and the working rules say to leave out anything that cannot work, so they are not drawn. The Forge prompt button is present but disabled, with a line beside it saying generation is not connected. That line should be deleted in Phase 1 when the button works. The quality report strip is Phase 7. No sample prompts, scores or numbers appear anywhere.
 
-## The one plain line is the page heading
+## The one plain line is the page heading (superseded in Phase 1: the wordmark is the h1)
 
 The sentence explaining what the app does is the page's `h1`, set at a modest size, so the page has a proper heading for screen readers without a marketing headline.
 
-## Fonts
+## Fonts (superseded in Phase 1: Geist Sans and Geist Mono)
 
 Archivo is loaded with its width axis and used at 118% width for the wordmark and headings. IBM Plex Sans is the body font. IBM Plex Mono is loaded but not preloaded because it appears only in the output console, which arrives later.
 
@@ -78,6 +78,56 @@ pnpm 12's release-age protection held back `lucide-react@1.72.0` as too new, so 
 
 Drizzle, the Neon driver, the Vercel AI SDK and its Groq and Google providers arrive in Phase 1, as the brief says. No paid service was added.
 
-## Icon
+## Icon (updated in Phase 1)
 
 `src/app/icon.svg` replaces the default favicon with a yellow indicator square on a green housing.
+
+# Phase 1, Part A: design overhaul
+
+## Monochrome palette replaces the factory floor
+
+The black and white direction replaces the Phase 0 colours, fonts and shell completely. Every old token (signal, housing, led-ok, focus and the helper text tokens) is gone, `led.tsx` and `step-rail.tsx` were deleted, and a test fails if an old token name reappears or if any token other than `fault` is not pure grey.
+
+## Contrast adjustments in the monochrome palette
+
+Three values from the brief failed WCAG AA where they are used and were changed in lightness only. Dark `dim` `#737373` is 4.4:1 on black and 3.9:1 on `raised`, where placeholders sit, so it is now `#808080` (4.7:1 on `raised`). Light `dim` `#737373` is 4.2:1 on `raised`, so it is now `#6B6B6B`. Light `fault` `#DC2626` is 4.3:1 on `raised`, so it is now `#D52222`. Everything else in the table passes unchanged. Borders (`line`, `line-strong`) are subtle on purpose and are not held to a ratio; each bordered control also has a label and a distinct fill.
+
+## Dark is the default, the system setting is no longer followed
+
+The brief says dark is the default, so the theme script falls back to dark, not to the system setting, and the live "follow the system" listener was removed. A saved choice still wins and persists. With scripts disabled the page is dark.
+
+## Geist through next/font/google
+
+The Next.js fonts guide loads Geist with `next/font/google`, so that is used for both Geist Sans and Geist Mono; there is no extra `geist` package. The wordmark gets its weight and tight tracking from a `text-display` type token, not a second font.
+
+## Page load sequence is decided before first paint
+
+The intro needs the animated items hidden before React hydrates, or the real text would flash and then disappear. A second inline script in `<head>` sets `data-intro="play"` on `<html>` only when the sequence will run (not with reduced motion, not after a reload in the same tab), and CSS start states key off that attribute. With scripts off or reduced motion nothing is ever hidden. Components animate themselves in with a small hook, and a controller clears the attribute and records `pf-intro` in `sessionStorage` after about 1.2 seconds. Once per visit is interpreted as once per tab session.
+
+## Dot grid spotlight
+
+The grid and its spotlight are two fixed CSS layers. Both use radial gradients, the spotlight through a mask that follows the pointer through two CSS variables updated in `requestAnimationFrame`, with no React state and no blur. The brief bans colour gradients, gradient text and blur; a radial mask drawing dots is not any of those. No listener is attached on touch devices, with a coarse pointer, or with reduced motion.
+
+## Light beam is an SVG stroke
+
+The beam is a dashed SVG rectangle stroke whose dash offset animates around the console border. It is a single white streak, not a gradient. It renders only while forging and not under reduced motion.
+
+## Block cursor
+
+The idea console uses `caret-shape: block` with an ink caret colour. Browsers without support show a normal ink caret. A true block caret in a textarea otherwise needs a mirrored overlay, which was not worth the accessibility and IME risk. The streamed output shows a real block span at the end of the text.
+
+## Mic and language controls
+
+The brief's layout lists a language and mic control. Voice input is a later phase, so the mic is drawn but disabled, with the same note as the Forge button, and the language selector is not drawn because its options are whatever the browser's speech recognition supports. Both arrive with voice.
+
+## PET track replaces the three-step rail
+
+The Describe, Clarify, Prompt rail from Phase 0 is gone; the brief's layout has only the PET track. The step slide transition exists as a preset (`stepSlide`) for when steps return.
+
+## Development-only forging preview
+
+The preview strip is rendered only when `process.env.NODE_ENV !== "production"`, which Next.js replaces at build time so the branch is removed from production bundles. The preview streams a plainly labelled line that says no prompt was generated, so no fake prompt content exists anywhere. A Playwright test against the production build asserts the control and the beam are absent.
+
+## Motion presets
+
+`src/lib/motion.ts` now holds durations (150, 250, 400 ms), easings, two springs, the page load timeline (totalling 1.15 s), the press scales, `stepSlide`, `scoreRing`, `countUp` and `meterBarHeights`. The last four are unit tested but not used by any screen yet; they are what the brief asked to have ready for later phases.

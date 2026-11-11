@@ -19,7 +19,7 @@ function tokens(selector: string): Record<string, string> {
   const block = css.slice(start, css.indexOf("\n}", start));
   const result: Record<string, string> = {};
   for (const match of block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
-    result[match[1]] = match[2];
+    result[match[1]] = match[2].toLowerCase();
   }
   return result;
 }
@@ -36,27 +36,25 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+const SURFACES = ["background", "surface", "raised"];
+
 // [foreground, background, minimum ratio]. 4.5 for text, 3 for UI shapes.
 const PAIRS: Array<[string, string, number]> = [
-  ["ink", "background", 4.5],
-  ["ink", "surface", 4.5],
-  ["muted", "background", 4.5],
-  ["muted", "surface", 4.5],
-  ["signal-ink", "signal", 4.5],
-  ["housing-ink", "housing", 4.5],
-  ["housing-muted", "housing", 4.5],
-  ["focus", "background", 4.5],
-  ["focus", "surface", 4.5],
-  ["fault", "background", 4.5],
-  ["fault", "surface", 4.5],
-  ["led-ok", "surface", 3],
-  ["led-ok", "housing", 3],
-  ["signal", "housing", 3],
+  ...SURFACES.flatMap((bg): Array<[string, string, number]> => [
+    ["ink", bg, 4.5],
+    ["muted", bg, 4.5],
+    ["dim", bg, 4.5],
+    ["fault", bg, 4.5],
+  ]),
 ];
 
+// Borders (line, line-strong) are deliberately subtle and are not checked
+// here: every bordered control is also identified by a visible label and a
+// fill (raised) that differs from its panel. See docs/DESIGN.md.
+
 const themes: Array<[string, Record<string, string>]> = [
-  [":root", tokens(":root")],
-  ['[data-theme="dark"]', tokens('[data-theme="dark"]')],
+  ["dark (:root)", tokens(":root")],
+  ['light ([data-theme="light"])', tokens('[data-theme="light"]')],
 ];
 
 describe.each(themes)("colour tokens, %s", (_name, theme) => {
@@ -65,17 +63,41 @@ describe.each(themes)("colour tokens, %s", (_name, theme) => {
     expect(theme[bg], `missing token --${bg}`).toBeDefined();
     expect(contrast(theme[fg], theme[bg])).toBeGreaterThanOrEqual(minimum);
   });
+
+  it("is pure greyscale apart from the fault red", () => {
+    for (const [name, value] of Object.entries(theme)) {
+      if (name === "fault") continue;
+      const [r, g, b] = [1, 3, 5].map((i) =>
+        parseInt(value.slice(i, i + 2), 16),
+      );
+      expect(r === g && g === b, `--${name} ${value} is not grey`).toBe(true);
+    }
+  });
+
+  it("inverts the primary button (ink on background)", () => {
+    expect(contrast(theme.ink, theme.background)).toBeGreaterThanOrEqual(15);
+  });
 });
 
 describe("colour tokens", () => {
-  it("keeps the signal colour identical in both themes", () => {
-    expect(tokens(":root").signal).toBe("#f2c230");
-    expect(tokens('[data-theme="dark"]').signal).toBe("#f2c230");
+  it("uses the spec values for the page and panel in both themes", () => {
+    const dark = tokens(":root");
+    const light = tokens('[data-theme="light"]');
+    expect([dark.background, dark.surface, dark.raised]).toEqual([
+      "#000000",
+      "#0a0a0a",
+      "#141414",
+    ]);
+    expect([light.background, light.surface, light.raised]).toEqual([
+      "#ffffff",
+      "#fafafa",
+      "#f2f2f2",
+    ]);
   });
 
-  it("uses the spec values for the dark page and panel", () => {
-    const dark = tokens('[data-theme="dark"]');
-    expect(dark.background).toBe("#141a18");
-    expect(dark.surface).toBe("#1d2522");
+  it("does not carry any of the old colour tokens", () => {
+    for (const old of ["signal", "housing", "led-ok", "focus"]) {
+      expect(css).not.toMatch(new RegExp(`--${old}\\b`));
+    }
   });
 });

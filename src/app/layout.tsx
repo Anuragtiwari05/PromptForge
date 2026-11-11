@@ -1,65 +1,65 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { DotGrid } from "@/components/dot-grid";
+import { IntroController } from "@/components/intro-controller";
 import { MotionProvider } from "@/components/motion-provider";
 import { SiteHeader } from "@/components/site-header";
+import { INTRO_INIT_SCRIPT } from "@/lib/intro-script";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
-// Display and headings. Archivo's width axis gives the engraved plate look.
-const archivo = Archivo({
+// Interface and headings. Weight and letter spacing do the work in the
+// wordmark and headlines (see text-display in globals.css).
+const geistSans = Geist({
   subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
+  variable: "--font-geist-sans",
   display: "swap",
 });
 
-// Body and interface.
-const plexSans = IBM_Plex_Sans({
+// The idea console and the generated prompt.
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex-sans",
+  variable: "--font-geist-mono",
   display: "swap",
-});
-
-// Only used inside the output console, where the generated prompt appears.
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
-  display: "swap",
-  preload: false,
 });
 
 export const metadata: Metadata = {
   title: "PromptForge",
   description:
-    "Describe a rough idea in English or any Indian language and get a precise prompt for the AI tool you use.",
+    "Say your idea in any language. Get a prompt your AI tool understands.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  colorScheme: "light dark",
+  colorScheme: "dark light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: the inline script sets data-theme before
-    // React hydrates, so the attribute is expected to differ from the server.
+    // suppressHydrationWarning: the inline scripts set data-theme and
+    // data-intro before React hydrates, so those attributes are expected to
+    // differ from the server HTML.
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${archivo.variable} ${plexSans.variable} ${plexMono.variable}`}
+      data-theme="dark"
+      className={`${geistSans.variable} ${geistMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_INIT_SCRIPT }} />
       </head>
-      <body className="flex min-h-dvh flex-col">
+      <body className="relative flex min-h-dvh flex-col">
         <MotionProvider>
-          <SiteHeader />
-          <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-6 sm:px-6 sm:py-8">
-            {children}
-          </main>
+          <DotGrid />
+          <IntroController />
+          <div className="relative z-10 flex flex-1 flex-col">
+            <SiteHeader />
+            <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 pt-6 pb-16 sm:px-6 sm:pt-10 sm:pb-24">
+              {children}
+            </main>
+          </div>
         </MotionProvider>
       </body>
     </html>
