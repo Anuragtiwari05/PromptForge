@@ -131,3 +131,57 @@ The preview strip is rendered only when `process.env.NODE_ENV !== "production"`,
 ## Motion presets
 
 `src/lib/motion.ts` now holds durations (150, 250, 400 ms), easings, two springs, the page load timeline (totalling 1.15 s), the press scales, `stepSlide`, `scoreRing`, `countUp` and `meterBarHeights`. The last four are unit tested but not used by any screen yet; they are what the brief asked to have ready for later phases.
+
+# Phase 1, Part B: AI layer, database and limits
+
+## Versions pinned
+
+`ai` 7.0.169, `@ai-sdk/groq` 4.0.81, `@ai-sdk/google` 4.0.117, `drizzle-orm` 0.45.4, `drizzle-kit` 0.31.11, `@neondatabase/serverless` 1.2.0, `@electric-sql/pglite` 0.5.16 (tests), `tsx` 4.23.15 (scripts) and `@next/env` 16.4.6 (so `drizzle.config.ts` and scripts read `.env.local` the way Next.js does). pnpm's release-age protection held back the newest AI SDK packages, so it added them to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`; they are Vercel's official packages. Remove those lines once the releases are old enough. `esbuild` (pulled in by drizzle-kit and tsx) is set to `false` under `allowBuilds`: its install script is not needed because the binary ships as a platform package.
+
+## One module talks to the providers
+
+Everything goes through `src/lib/llm/`. Only `providers.ts` imports the AI SDK providers, and it uses `generateText` with `Output.object` for structured answers and `streamText` for streams (AI SDK 7's current API). AI SDK 7 refuses `system` messages inside `messages`, so the adapter moves them to the separate `instructions` option; this was a real bug caught by `pnpm llm:check`. The SDK's own retries are switched off (`maxRetries: 0`) so the engine controls backoff and fallback.
+
+## Fallback, retry and repair rules
+
+Per provider: a 429, 5xx or network error is retried with exponential backoff (500 ms, 1 s, then give up; at most 2 retries). Auth and bad request errors are not retried. A timeout (45 seconds per attempt) is not retried either, so one slow provider cannot cost three times 45 seconds. An answer that fails the zod schema gets exactly one repair retry that shows the model its own answer and the validation error. If a provider still fails, for any reason except the caller cancelling, the same request goes to the next one. A cancelled call is never sent to the fallback. If every provider fails, the caller gets a typed `LlmError` (never a thrown exception) listing what was tried. The engine validates every answer itself even though the SDK already does, so any adapter, including fakes in tests, gets the same guarantees.
+
+## Streaming falls back only before the first chunk
+
+Text already shown to the visitor cannot be taken back, so retries and the Gemini fallback happen only while nothing has been sent. After the first chunk an error ends the stream with a typed error. Stopping reading, or aborting the signal, cancels the provider request; this was checked against live Groq.
+
+## The judge chain
+
+`judge: true` builds Gemini (`GEMINI_MODEL_JUDGE`) first and Groq's quality model only as the fallback, so a different vendor scores the output whenever Gemini is up.
+
+## One llm_calls row per call
+
+A call that tried Groq three times and then succeeded on Gemini is one row: provider `gemini`, `used_fallback` true. Failed calls are recorded with their error code. Rows are written only when the caller passes an `ipHash`, and a logging failure never fails the AI call. The console log line and the row never contain prompt or answer content, and tests assert that. Purposes are a fixed list (`connection_check`, `clarify`, `generate`, `judge`, `refine`); the feature functions that use the last four arrive in later phases and no empty stubs were created for them.
+
+## Limits
+
+One `generate` call is one forge session. The daily limit counts a visitor's successful `generate` calls in a rolling 24 hours, so a provider outage does not use up anyone's day, and `Retry-After` is the exact time the oldest session leaves the window. The burst limit counts every call in a rolling minute, including failures, because a failed call still costs provider capacity. Both read `llm_calls`, so nothing else is stored. Checking and recording are separate steps, so simultaneous requests can overshoot a limit slightly; for abuse protection that is acceptable. A visitor with no IP header (local development) shares one bucket.
+
+## IP hashing
+
+`ip_hash` is the hex sha256 of `IP_HASH_SALT:ip`. The IP comes from `x-vercel-forwarded-for`, then `x-real-ip`, then the first `x-forwarded-for` entry. On Vercel the platform sets these itself, so visitors cannot spoof them.
+
+## Turnstile
+
+`verifyTurnstile` posts to Cloudflare's siteverify endpoint, validates the reply with zod and fails closed on any network, HTTP or format problem. Outside a real deployment with no secret set it uses Cloudflare's official always-pass test secret, so development works without a Turnstile account. The Phase 0 rule still decides what "production" means: a real deployment (`NODE_ENV=production` with `LLM_MOCK=0`, or Vercel production) refuses to start without both Turnstile keys, and refuses the test keys. A mock-mode production build, which CI uses, may start without them.
+
+## Database driver and tests
+
+The app uses Drizzle over Neon's HTTP driver (`neon-http`), which needs no connection pool on serverless. The `Database` type is the generic Drizzle Postgres type, so the limits code runs unchanged on PGlite. PGlite works with Drizzle's current docs, so the integration tests run the real generated migration against an in-process Postgres with no external database, and CI needs none. `shared_prompts.slug` has a unique index, which is also its lookup index.
+
+## Mock mode and the failing-primary fixture
+
+With `LLM_MOCK=1` the chain is built from mock adapters that read `fixtures/llm/<purpose>.json`. `fixtures/llm/primary-failure.json` describes a Groq outage. It is switched on through the `failPrimary` option of `createMockAdapters`, used by tests, and not through an environment variable, because the brief fixed the list of variables. A purpose with no fixture returns a typed `mock_fixture_missing` error.
+
+## Connection check
+
+`pnpm llm:check` always makes real calls, even if `.env.local` says `LLM_MOCK=1`, by overriding the flag in memory only; it never edits the file. It redacts every secret and any connection string from what it prints, and shows the underlying cause of a failure. The fallback check wraps the real Groq adapter so it fails like a 503 and confirms Gemini answers. Scripts are CommonJS because the project is not `"type": "module"`, so they use an `async main()` and not top-level await.
+
+## What is not wired yet
+
+No route handler calls the AI layer, `guardRequest` or `verifyTurnstile` yet. They are built, tested and ready for Phase 2, and nothing in the running app changes in this part.

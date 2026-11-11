@@ -1,0 +1,9 @@
+{
+  "description": "The primary provider (Groq) is down. Used to test the fallback to Gemini without a network call.",
+  "provider": "groq",
+  "error": {
+    "code": "server_error",
+    "status": 503,
+    "message": "Mock Groq outage"
+  }
+}

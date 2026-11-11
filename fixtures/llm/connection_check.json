@@ -1,0 +1,6 @@
+{
+  "purpose": "connection_check",
+  "structured": { "status": "ok", "reply": "pong" },
+  "text": "pong",
+  "usage": { "tokensIn": 12, "tokensOut": 4 }
+}
