@@ -12,6 +12,7 @@ export type ApiErrorCode =
   | "payload_too_large"
   | "forbidden_origin"
   | "forbidden"
+  | "unauthorized"
   | "turnstile_failed"
   | "not_found"
   | "invalid_transition"

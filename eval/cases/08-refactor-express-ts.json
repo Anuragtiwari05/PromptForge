@@ -1,0 +1,28 @@
+{
+  "id": "08-refactor-express-ts",
+  "name": "Refactor Express to TypeScript",
+  "idea": "Refactor my existing Express API to TypeScript.",
+  "language": "en",
+  "target": "claude_code",
+  "context": "my-api/\n├── package.json\n├── src/\n│   ├── app.js\n│   ├── server.js\n│   ├── routes/\n│   │   ├── users.js\n│   │   └── orders.js\n│   ├── models/\n│   │   ├── user.js\n│   │   └── order.js\n│   └── middleware/\n│       └── auth.js\n└── tests/\n    ├── users.test.js\n    └── orders.test.js",
+  "hidden_profile": [
+    "Keep Express, do not switch to another framework",
+    "Turn on strict mode in tsconfig",
+    "The existing Jest tests must keep passing",
+    "Convert gradually, one file at a time, not all at once",
+    "The project runs on Node.js 20"
+  ],
+  "must_include": [
+    "Convert the existing Express API from JavaScript to TypeScript",
+    "Keep using Express",
+    "TypeScript strict mode is on",
+    "The existing Jest tests keep passing",
+    "Convert one file at a time",
+    "The project has src/routes, src/models and src/middleware folders"
+  ],
+  "must_not_include": [
+    "Switching to NestJS, Fastify or Koa",
+    "Rewriting in another language",
+    "Changing the database or adding an ORM"
+  ]
+}

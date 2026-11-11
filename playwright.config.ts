@@ -35,6 +35,8 @@ export default defineConfig({
       DATABASE_URL: "",
       DAILY_PROMPTS_PER_IP: "100000",
       LLM_CALLS_PER_MINUTE: "100000",
+      // Lets the cron test call the cleanup route with a known secret.
+      CRON_SECRET: "e2e-cron-secret-0123456789",
     },
   },
 });

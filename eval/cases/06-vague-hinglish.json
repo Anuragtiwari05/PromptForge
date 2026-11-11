@@ -1,0 +1,22 @@
+{
+  "id": "06-vague-hinglish",
+  "name": "Very vague idea",
+  "idea": "kuch cool banao",
+  "language": "hi-Latn",
+  "target": "claude",
+  "hidden_profile": [
+    "Main ek chhota game banana chahta hoon jo browser mein chale",
+    "Isse sirf mere dost khelenge, koi bada audience nahi hai",
+    "Plain HTML, CSS aur JavaScript mein banana hai, koi framework nahi"
+  ],
+  "must_include": [
+    "A small browser game",
+    "Played only by the person's friends",
+    "Built with plain HTML, CSS and JavaScript, no framework"
+  ],
+  "must_not_include": [
+    "Multiplayer servers or a backend",
+    "Payments, ads or monetization",
+    "A native mobile app"
+  ]
+}

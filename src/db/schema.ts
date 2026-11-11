@@ -116,6 +116,36 @@ export const sessions = pgTable(
 
 export type SessionRow = typeof sessions.$inferSelect;
 export type NewSessionRow = typeof sessions.$inferInsert;
+/** One run of the Eval Lab: the same test cases through one prompt config. */
+export const evalRuns = pgTable("eval_runs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  configVersion: text("config_version").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  /** Averages and counts for the run. See src/lib/eval/types.ts. */
+  summary: jsonb("summary"),
+});
+
+/** The result of one test case in a run. */
+export const evalResults = pgTable(
+  "eval_results",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => evalRuns.id, { onDelete: "cascade" }),
+    caseId: text("case_id").notNull(),
+    /** The metrics for the case. See src/lib/eval/types.ts. */
+    metrics: jsonb("metrics").notNull(),
+    finalPrompt: text("final_prompt").notNull().default(""),
+  },
+  (table) => [index("eval_results_run_id_idx").on(table.runId)],
+);
+
 export type LlmCallRow = typeof llmCalls.$inferSelect;
 export type NewLlmCallRow = typeof llmCalls.$inferInsert;
+export type EvalRunRow = typeof evalRuns.$inferSelect;
+export type EvalResultRow = typeof evalResults.$inferSelect;
 export type SharedPromptRow = typeof sharedPrompts.$inferSelect;

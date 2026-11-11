@@ -1,0 +1,60 @@
+# Render blueprint for PromptForge. See docs/DEPLOY.md.
+# Vercel is the main host (cron, analytics and previews work with no extra setup);
+# this file is for deploying the same app on Render.
+services:
+  - type: web
+    name: promptforge
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: LLM_MOCK
+        value: "0"
+      - key: APP_URL
+        sync: false # for example https://promptforge.onrender.com
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL_FAST
+        value: openai/gpt-oss-20b
+      - key: GROQ_MODEL_QUALITY
+        value: openai/gpt-oss-120b
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.6-flash
+      - key: GEMINI_MODEL_JUDGE
+        value: gemini-3.6-flash
+      - key: DATABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: IP_HASH_SALT
+        generateValue: true
+      - key: CRON_SECRET
+        sync: false # use the same value on the cleanup job below
+      - key: DAILY_PROMPTS_PER_IP
+        value: "5"
+      - key: LLM_CALLS_PER_MINUTE
+        value: "10"
+      - key: VOICE_MAX_SECONDS
+        value: "300"
+
+  # Deletes sessions older than 7 days and AI call records older than 30, once a day.
+  - type: cron
+    name: promptforge-cleanup
+    runtime: node
+    schedule: "0 3 * * *"
+    buildCommand: echo "nothing to build"
+    startCommand: 'curl --fail --silent --show-error -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/cleanup"'
+    envVars:
+      - key: APP_URL
+        sync: false
+      - key: CRON_SECRET
+        sync: false

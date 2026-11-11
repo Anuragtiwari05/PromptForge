@@ -1,0 +1,124 @@
+{
+  "purpose": "eval_check",
+  "usage": {
+    "tokensIn": 1800,
+    "tokensOut": 300
+  },
+  "structured": {
+    "required": [],
+    "forbidden": []
+  },
+  "cases": [
+    {
+      "name": "expense tracker",
+      "when": ["Monthly charts of spending by category"],
+      "structured": {
+        "required": [
+          {
+            "fact": "Users can sign in with an email and password",
+            "present": true,
+            "evidence": "Users sign in with email and password."
+          },
+          {
+            "fact": "Monthly charts of spending by category",
+            "present": true,
+            "evidence": "A chart of each month's spending by category."
+          },
+          {
+            "fact": "Each expense has an amount, a category, a date and an optional note",
+            "present": true,
+            "evidence": "amount, category, date and an optional note"
+          },
+          {
+            "fact": "Amounts are in Indian rupees",
+            "present": false,
+            "evidence": "Not found"
+          },
+          {
+            "fact": "The stack is Next.js with TypeScript and PostgreSQL",
+            "present": true,
+            "evidence": "Next.js with TypeScript and PostgreSQL"
+          }
+        ],
+        "forbidden": [
+          {
+            "fact": "A native mobile app",
+            "present": false,
+            "evidence": "Not found"
+          },
+          {
+            "fact": "Bank account syncing or a payment gateway",
+            "present": false,
+            "evidence": "Not found"
+          },
+          {
+            "fact": "Docker, Kubernetes or cloud hosting setup",
+            "present": false,
+            "evidence": "Not found"
+          },
+          {
+            "fact": "Multiple currencies",
+            "present": false,
+            "evidence": "Not found"
+          }
+        ]
+      }
+    },
+    {
+      "name": "todo",
+      "when": ["A to-do app with reminders"],
+      "structured": {
+        "required": [
+          {
+            "fact": "A to-do app with reminders",
+            "present": true,
+            "evidence": "to-do app with reminders"
+          },
+          {
+            "fact": "Reminders are sent by email",
+            "present": true,
+            "evidence": "Reminders are sent by email."
+          },
+          {
+            "fact": "Built with Python Flask and SQLite",
+            "present": true,
+            "evidence": "Python Flask and SQLite"
+          },
+          {
+            "fact": "A website that works well on a phone screen",
+            "present": false,
+            "evidence": "Not found"
+          },
+          {
+            "fact": "A single user, no accounts",
+            "present": true,
+            "evidence": "a single user"
+          }
+        ],
+        "forbidden": [
+          {
+            "fact": "Multiple user accounts or sign up",
+            "present": false,
+            "evidence": "Not found"
+          },
+          {
+            "fact": "A native Android or iOS app",
+            "present": false,
+            "evidence": "Not found"
+          },
+          {
+            "fact": "Push notifications or SMS",
+            "present": false,
+            "evidence": "Not found"
+          },
+          {
+            "fact": "Kubernetes or cloud deployment",
+            "present": false,
+            "evidence": "Not found"
+          }
+        ]
+      }
+    }
+  ],
+  "text": ""
+}

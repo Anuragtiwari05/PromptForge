@@ -15,7 +15,7 @@ import {
   type CriterionKey,
   type Target,
 } from "@/lib/forge/schemas";
-import { CANARY } from "@/lib/prompts/clarifier";
+import { CANARY } from "@/lib/prompts/canary";
 
 // ---------------------------------------------------------------------------
 // Overall score

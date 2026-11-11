@@ -1,0 +1,28 @@
+{
+  "id": "03-shop-billing-hindi",
+  "name": "Shop billing app (Hindi)",
+  "idea": "मुझे अपनी छोटी दुकान के लिए एक बिलिंग ऐप बनाना है",
+  "language": "hi",
+  "target": "claude_code",
+  "hidden_profile": [
+    "यह कंप्यूटर के ब्राउज़र में चलने वाला वेब ऐप होना चाहिए",
+    "Node.js और Express इस्तेमाल करने हैं",
+    "डेटाबेस SQLite होगा",
+    "बिल पर GST दिखना चाहिए और बिल प्रिंट हो सके",
+    "सामान की सूची और उनके दाम सेव रहने चाहिए",
+    "इसे सिर्फ़ दुकानदार खुद इस्तेमाल करेगा"
+  ],
+  "must_include": [
+    "A billing app for a small shop",
+    "Bills show GST and can be printed",
+    "A saved list of products with prices",
+    "Built with Node.js, Express and SQLite",
+    "Used only by the shopkeeper, on a computer browser"
+  ],
+  "must_not_include": [
+    "Online payment gateway",
+    "Multiple shop branches",
+    "A mobile app",
+    "Customer accounts or login for customers"
+  ]
+}

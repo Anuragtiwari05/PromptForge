@@ -1,0 +1,27 @@
+{
+  "id": "05-attendance-telugu",
+  "name": "Student attendance (Telugu)",
+  "idea": "నాకు విద్యార్థుల హాజరు యాప్ కావాలి",
+  "language": "te",
+  "target": "generic",
+  "hidden_profile": [
+    "ఉపాధ్యాయులు ఉపయోగించే వెబ్ యాప్ కావాలి",
+    "Python Django మరియు PostgreSQL ఉపయోగించాలి",
+    "ప్రతి రోజు తరగతి వారీగా హాజరు నమోదు చేయాలి",
+    "నెలవారీ హాజరు నివేదికను CSV ఫైల్‌గా డౌన్‌లోడ్ చేసుకోవచ్చు",
+    "ఇంటర్‌ఫేస్ తెలుగులో ఉండాలి"
+  ],
+  "must_include": [
+    "A web app for teachers to record attendance",
+    "Attendance is recorded daily, class by class",
+    "A monthly attendance report that downloads as CSV",
+    "Built with Python Django and PostgreSQL",
+    "The interface is in Telugu"
+  ],
+  "must_not_include": [
+    "Face recognition or biometric attendance",
+    "A parent mobile app",
+    "SMS notifications",
+    "Payment or fee collection"
+  ]
+}

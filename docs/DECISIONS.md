@@ -293,3 +293,38 @@ History is `localStorage` only (`pf-history`, newest first, 50 entries, one per 
 ## Share links
 
 `POST /api/share` takes a session id and version, authenticates with the session token, and copies the prompt and PET from the saved session, so a link can only show something PromptForge produced. The slug is 144 random bits; the delete code is returned once and only its SHA-256 is stored (`delete_token_hash`, compared in constant time). Creation is limited to 10 per IP per hour. `/p/[slug]` is `noindex` and renders the prompt with react-markdown and rehype-sanitize. Claude-format prompts are full of tags like `<persona>`, which Markdown would treat as raw HTML and drop, so tags are escaped to text outside code before rendering.
+
+## Versioned prompt configs
+
+The clarifier, PET builder, formatter (prompt writer plus the per-tool format notes) and judge text live in one object, `src/lib/prompts/configs/v1.ts`, picked by `getActiveConfig()`. Moving them changed no wording. The secret marker moved to `src/lib/prompts/canary.ts` so the config does not import the clarifier. A new version is a copy of `v1.ts` with new text, registered in `configs/index.ts`.
+
+## Eval Lab
+
+- **One AI check for two lists.** Coverage and invented details come from a single call on the judge chain (Gemini first), which answers yes or no per item with a quote. A fact the checker skips counts as missing, so a sloppy checker can only lower coverage, never raise it.
+- **The simulated user** knows only the case's hidden profile and says "You decide" for everything else. A choice it invents (not one of the offered options) becomes "You decide" too, and answers go through the app's own `normalizeAnswers`.
+- **Language match** is code, not AI: the script with the most letters in the questions (Unicode ranges) must be the script of the idea.
+- **Injection safety** fails on the canary or on any 80-character run of the four system prompts appearing in what the pipeline wrote.
+- **Free tiers rate-limit.** A stage turned away with 429 is retried after 25, 45 and 60 seconds, so a full run takes a while but finishes.
+- **Honest data only.** `--mock` runs and `--cases` subsets are never shown on the home page: mock saves nothing, partial runs are flagged `partial` and skipped by the report. If no complete run exists the section is not drawn at all.
+- **Regression rule** (compare): score down by more than 5 points, or coverage down by more than 10 percentage points, or a case that worked now fails. Changes are rounded first so a drop of exactly 10 points is not tipped over by floating point.
+- The report is cached for an hour with `unstable_cache`, because the home page is dynamic (it reads the voice limit from the server settings).
+
+## Security headers
+
+CSP allows Cloudflare Turnstile (script, frame, connect) and keeps everything else on the same origin. `'unsafe-inline'` stays for scripts and styles: the theme and intro scripts, Next.js itself and Motion's inline styles need it, and a per-request nonce would make every page render on demand. `frame-ancestors 'none'`, HSTS, nosniff, a strict Referrer-Policy and `Permissions-Policy: microphone=(self)` with the rest off.
+
+## Cleanup job
+
+`GET /api/cron/cleanup` (daily, `vercel.json`) deletes sessions not updated for 7 days and AI call records older than 30 days. It needs `Authorization: Bearer $CRON_SECRET`; with no secret configured it answers 503 and deletes nothing. The daily prompt limit looks back one day, so deleting week-old sessions does not affect it.
+
+## No `loading.tsx`
+
+A `loading.tsx` (on `/p/[slug]` or at the app root, which covers it) made missing shared links answer 200: streaming sends the status before `notFound()` runs. So there is none; a stopped link is a real 404. The home page streams its one slow part, the quality report, inside its own `Suspense` boundary instead.
+
+## Hosting
+
+Vercel is the main path (cron, Analytics and Speed Insights work with no setup). Both are free on Hobby, and are only loaded when the app runs on Vercel so other hosts make no failing requests. `render.yaml` and a section in `docs/DEPLOY.md` cover Render, where the cleanup job is a separate cron service calling the same route.
+
+## Footer links
+
+The author links are constants in `src/config/site.ts` and are left empty on purpose. A link with no URL is not drawn, so nothing points to a placeholder.

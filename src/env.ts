@@ -109,6 +109,8 @@ const rawServerSchema = z.object({
   LLM_CALLS_PER_MINUTE: positiveInt(10),
   VOICE_MAX_SECONDS: positiveInt(300, 300),
   IP_HASH_SALT: optionalText,
+  /** Protects /api/cron/cleanup. Vercel Cron sends it as a Bearer token. */
+  CRON_SECRET: optionalText,
 });
 
 type RawServerEnv = z.infer<typeof rawServerSchema>;
@@ -204,6 +206,12 @@ function validateRules(
       add("IP_HASH_SALT", `is required in production. ${WHERE.IP_HASH_SALT}`);
     } else if (env.IP_HASH_SALT.length < 16) {
       add("IP_HASH_SALT", "must be at least 16 characters long.");
+    }
+
+    if (env.CRON_SECRET === undefined) {
+      add("CRON_SECRET", `is required in production. ${WHERE.IP_HASH_SALT}`);
+    } else if (env.CRON_SECRET.length < 16) {
+      add("CRON_SECRET", "must be at least 16 characters long.");
     }
   }
 }

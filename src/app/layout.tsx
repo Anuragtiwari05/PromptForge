@@ -1,3 +1,5 @@
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import {
   Geist,
@@ -15,7 +17,9 @@ import "./globals.css";
 import { DotGrid } from "@/components/dot-grid";
 import { IntroController } from "@/components/intro-controller";
 import { MotionProvider } from "@/components/motion-provider";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/config/site";
 import { INTRO_INIT_SCRIPT } from "@/lib/intro-script";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
@@ -103,9 +107,22 @@ const fontVariables = [
   .join(" ");
 
 export const metadata: Metadata = {
-  title: "PromptForge",
-  description:
-    "Say your idea in any language. Get a prompt your AI tool understands.",
+  // Absolute URLs for the social preview image come from this. APP_URL is the real address in production.
+  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = {
@@ -138,8 +155,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 pt-6 pb-16 sm:px-6 sm:pt-10 sm:pb-24">
               {children}
             </main>
+            <SiteFooter />
           </div>
         </MotionProvider>
+        {/* Free on Vercel's Hobby plan. They only load on Vercel, so other hosts and local runs make no failing requests. */}
+        {process.env.VERCEL && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );

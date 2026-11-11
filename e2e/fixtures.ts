@@ -65,3 +65,14 @@ export async function describe(page: Page, idea = IDEA): Promise<void> {
   await page.getByLabel("Your idea").fill(idea);
   await page.getByRole("button", { name: "Continue" }).click();
 }
+
+/** Idea, skip the questions, choose Claude, forge, and wait for the score. */
+export async function forge(page: Page): Promise<void> {
+  await page.goto("/");
+  await describe(page, IDEA);
+  await page.getByRole("button", { name: "Skip questions" }).click();
+  await page.getByRole("radio", { name: /^Claude Chat assistant/ }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Forge prompt" }).click();
+  await expect(page.getByTestId("score-value")).toHaveText("67");
+}

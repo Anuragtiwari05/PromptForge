@@ -11,6 +11,10 @@ export const LLM_PURPOSES = [
   "generate",
   "judge",
   "refine",
+  /** Eval Lab: a simulated person answering the clarifier's questions. */
+  "simulate",
+  /** Eval Lab: checks a finished prompt against a list of facts. */
+  "eval_check",
 ] as const;
 export type LlmPurpose = (typeof LLM_PURPOSES)[number];
 

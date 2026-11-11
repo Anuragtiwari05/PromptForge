@@ -21,6 +21,7 @@ const exampleDefaults: Source = {
   LLM_CALLS_PER_MINUTE: "10",
   VOICE_MAX_SECONDS: "300",
   IP_HASH_SALT: "",
+  CRON_SECRET: "",
 };
 
 const realKeys: Source = {
@@ -31,6 +32,7 @@ const realKeys: Source = {
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0x4AAAAAAAreal",
   TURNSTILE_SECRET_KEY: "0x4AAAAAAAsecret",
   IP_HASH_SALT: "0123456789abcdef0123456789abcdef",
+  CRON_SECRET: "fedcba9876543210fedcba9876543210",
 };
 
 function variablesIn(source: Source): string[] {
@@ -117,6 +119,7 @@ describe("parseServerEnv", () => {
         "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
         "TURNSTILE_SECRET_KEY",
         "IP_HASH_SALT",
+        "CRON_SECRET",
       ]);
     });
 

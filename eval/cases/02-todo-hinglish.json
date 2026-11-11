@@ -1,0 +1,26 @@
+{
+  "id": "02-todo-hinglish",
+  "name": "To-do app (Hinglish)",
+  "idea": "mujhe ek todo app banana hai jisme reminders ho",
+  "language": "hi-Latn",
+  "target": "chatgpt",
+  "hidden_profile": [
+    "Ye ek website honi chahiye jo phone par bhi achhe se chale",
+    "Backend Python Flask mein hoga aur database SQLite",
+    "Reminder email ke through aana chahiye",
+    "Sirf ek user hoga, main khud"
+  ],
+  "must_include": [
+    "A to-do app with reminders",
+    "Reminders are sent by email",
+    "Built with Python Flask and SQLite",
+    "A website that works well on a phone screen",
+    "A single user, no accounts"
+  ],
+  "must_not_include": [
+    "Multiple user accounts or sign up",
+    "A native Android or iOS app",
+    "Push notifications or SMS",
+    "Kubernetes or cloud deployment"
+  ]
+}

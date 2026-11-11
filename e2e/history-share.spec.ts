@@ -1,18 +1,7 @@
 import type { Page } from "@playwright/test";
-import { describe, expect, IDEA, test } from "./fixtures";
+import { expect, forge, test } from "./fixtures";
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
-/** Idea, skip the questions, choose Claude, forge, and wait for the score. */
-async function forge(page: Page) {
-  await page.goto("/");
-  await describe(page, IDEA);
-  await page.getByRole("button", { name: "Skip questions" }).click();
-  await page.getByRole("radio", { name: /^Claude Chat assistant/ }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Forge prompt" }).click();
-  await expect(page.getByTestId("score-value")).toHaveText("67");
-}
 
 const openHistory = async (page: Page) => {
   await page.getByRole("button", { name: /^History/ }).click();

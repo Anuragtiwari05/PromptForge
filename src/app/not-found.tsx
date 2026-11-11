@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Not found · PromptForge",
+  title: "Not found",
   robots: { index: false, follow: false },
 };
 

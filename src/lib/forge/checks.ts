@@ -1,4 +1,4 @@
-import { CANARY } from "@/lib/prompts/clarifier";
+import { CANARY } from "@/lib/prompts/canary";
 import type { HardCheck, Target } from "@/lib/forge/schemas";
 
 /**

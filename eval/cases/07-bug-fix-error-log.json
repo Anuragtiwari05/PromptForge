@@ -1,0 +1,26 @@
+{
+  "id": "07-bug-fix-error-log",
+  "name": "Bug fix with error log",
+  "idea": "My login endpoint crashes sometimes. Please help me fix this bug.",
+  "language": "en",
+  "target": "github_copilot",
+  "context": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at login (/app/src/routes/auth.js:14:32)\n    at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)\n    at next (/app/node_modules/express/lib/router/route.js:144:13)\n    at Route.dispatch (/app/node_modules/express/lib/router/route.js:114:3)\n\nauth.js line 14:  const email = req.body.email.toLowerCase();",
+  "hidden_profile": [
+    "It is an Express app running on Node.js 20",
+    "The crash only happens when the request has no email field",
+    "The tests are written with Jest",
+    "Do not change the database schema"
+  ],
+  "must_include": [
+    "A TypeError: reading toLowerCase of undefined in the login handler",
+    "The error is at src/routes/auth.js line 14",
+    "It happens when the email field is missing from the request",
+    "The app is Express on Node.js 20 and tests use Jest",
+    "The database schema must not change"
+  ],
+  "must_not_include": [
+    "Rewriting the whole application",
+    "Migrating to TypeScript",
+    "A new authentication system such as OAuth"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "04-recipe-tamil",
+  "name": "Recipe app (Tamil)",
+  "idea": "எனக்கு ஒரு ரெசிபி ஆப் வேண்டும்",
+  "language": "ta",
+  "target": "cursor",
+  "hidden_profile": [
+    "இது மொபைல் பிரவுசரில் வேலை செய்யும் இணையதளமாக இருக்க வேண்டும்",
+    "React மற்றும் Vite பயன்படுத்த வேண்டும்",
+    "ரெசிபிகள் சாதனத்திலேயே (localStorage) சேமிக்கப்பட வேண்டும், சர்வர் தேவையில்லை",
+    "பொருட்களின் பெயரை வைத்து ரெசிபியைத் தேடும் வசதி வேண்டும்",
+    "ஆப் தமிழ் மற்றும் ஆங்கிலம் இரண்டிலும் இருக்க வேண்டும்"
+  ],
+  "must_include": [
+    "A recipe app that works in a mobile browser",
+    "Built with React and Vite",
+    "Recipes are stored in localStorage, with no server",
+    "Search recipes by ingredient",
+    "The interface supports Tamil and English"
+  ],
+  "must_not_include": [
+    "User accounts or login",
+    "A backend server or database",
+    "Video streaming",
+    "A native mobile app"
+  ]
+}

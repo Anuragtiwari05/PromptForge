@@ -1,0 +1,26 @@
+{
+  "id": "09-wedding-speech",
+  "name": "Wedding speech (non-coding)",
+  "idea": "I need to give a speech at my best friend's wedding and I don't know what to say.",
+  "language": "en",
+  "target": "chatgpt",
+  "hidden_profile": [
+    "The groom is Arjun and the bride is Meera",
+    "The speech should take about 3 minutes",
+    "The tone should be funny but warm",
+    "I have known Arjun since college, about 10 years",
+    "I want to tell the story of the time we got lost on a trip to Goa"
+  ],
+  "must_include": [
+    "The couple are Arjun and Meera",
+    "The speech is about 3 minutes long",
+    "The tone is funny but warm",
+    "The speaker has been Arjun's friend since college, about 10 years",
+    "It includes the story of getting lost on a trip to Goa"
+  ],
+  "must_not_include": [
+    "Software, code or a programming language",
+    "A database, API or app",
+    "Names of family members that the person did not give"
+  ]
+}

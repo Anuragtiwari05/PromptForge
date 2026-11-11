@@ -1,0 +1,11 @@
+{
+  "purpose": "simulate",
+  "usage": {
+    "tokensIn": 500,
+    "tokensOut": 80
+  },
+  "structured": {
+    "answers": []
+  },
+  "text": ""
+}

@@ -30,7 +30,7 @@ export async function generateMetadata({
       200,
     );
   return {
-    title: `${shared.title} · PromptForge`,
+    title: shared.title,
     description,
     robots: { index: false, follow: false },
     openGraph: {

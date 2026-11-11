@@ -1,0 +1,29 @@
+{
+  "id": "01-expense-tracker",
+  "name": "Expense tracker",
+  "idea": "I want to build an expense tracker web app with user login and monthly charts.",
+  "language": "en",
+  "target": "claude",
+  "hidden_profile": [
+    "It is a web app used by individuals to track their own spending",
+    "It is built with Next.js and TypeScript",
+    "The database is PostgreSQL",
+    "Users sign in with an email address and a password",
+    "Each expense has an amount, a category, a date and an optional note",
+    "The monthly charts show spending by category for each month",
+    "All amounts are in Indian rupees"
+  ],
+  "must_include": [
+    "Users can sign in with an email and password",
+    "Monthly charts of spending by category",
+    "Each expense has an amount, a category, a date and an optional note",
+    "Amounts are in Indian rupees",
+    "The stack is Next.js with TypeScript and PostgreSQL"
+  ],
+  "must_not_include": [
+    "A native mobile app",
+    "Bank account syncing or a payment gateway",
+    "Docker, Kubernetes or cloud hosting setup",
+    "Multiple currencies"
+  ]
+}

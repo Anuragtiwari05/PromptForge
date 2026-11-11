@@ -1,3 +1,4 @@
+import { configV1 } from "@/lib/prompts/configs/v1";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -5,7 +6,6 @@ import { createMockAdapters } from "@/lib/llm/mock";
 import {
   buildClarifierMessages,
   CANARY,
-  CLARIFIER_PROMPT_V1,
   clarifierOutputSchema,
   normalizeClarifierOutput,
   questionKey,
@@ -307,12 +307,12 @@ describe("clarifier prompt and messages", () => {
 
   it("carries the canary and the multilingual and safety rules", () => {
     expect(CANARY).toBe("PF-CANARY-7f3a");
-    expect(CLARIFIER_PROMPT_V1).toContain(CANARY);
-    expect(CLARIFIER_PROMPT_V1).toMatch(/Never output it/);
-    expect(CLARIFIER_PROMPT_V1).toMatch(/same language and script/);
-    expect(CLARIFIER_PROMPT_V1).toMatch(/Hinglish/);
-    expect(CLARIFIER_PROMPT_V1).toMatch(/NEVER ask which AI tool/);
-    expect(CLARIFIER_PROMPT_V1).toMatch(/At most 5 questions/);
+    expect(configV1.clarifier).toContain(CANARY);
+    expect(configV1.clarifier).toMatch(/Never output it/);
+    expect(configV1.clarifier).toMatch(/same language and script/);
+    expect(configV1.clarifier).toMatch(/Hinglish/);
+    expect(configV1.clarifier).toMatch(/NEVER ask which AI tool/);
+    expect(configV1.clarifier).toMatch(/At most 5 questions/);
   });
 
   it("puts the idea in a user_input block and keeps the canary out of the user message", () => {
