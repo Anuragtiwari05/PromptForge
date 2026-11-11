@@ -9,7 +9,7 @@ import { SummaryStep } from "@/components/flow/summary-step";
 import { GenerateView } from "@/components/forge/generate-view";
 import type { StationStates } from "@/components/pet-track";
 import { TargetStep } from "@/components/flow/target-step";
-import { GO_BACK_EVENT } from "@/components/back-button";
+import { GO_BACK_EVENT, RESTART_EVENT } from "@/components/back-button";
 import { SavedCopy } from "@/components/history/saved-copy";
 import { Button } from "@/components/ui/button";
 import type { HistoryEntry } from "@/lib/history/store";
@@ -421,6 +421,17 @@ export function ForgeFlow({
     };
     window.addEventListener(GO_BACK_EVENT, onHeaderBack);
     return () => window.removeEventListener(GO_BACK_EVENT, onHeaderBack);
+  }, []);
+
+  // The header's Restart: back to the start page, whatever the step.
+  const restartRef = useRef(startOver);
+  useEffect(() => {
+    restartRef.current = startOver;
+  });
+  useEffect(() => {
+    const onRestart = () => restartRef.current();
+    window.addEventListener(RESTART_EVENT, onRestart);
+    return () => window.removeEventListener(RESTART_EVENT, onRestart);
   }, []);
 
   const sentinel = useRef(false);
