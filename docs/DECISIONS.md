@@ -1,0 +1,83 @@
+# Decisions
+
+One short paragraph per decision made in Phase 0. Newest phases add to the bottom.
+
+## Node 26 in `.nvmrc`
+
+Node 26 became the active LTS on 2026-10-28, so `.nvmrc` and CI use `26`. `engines.node` stays at `>=20.9.0`, which is what Next.js 16 requires, so older installs still work. Phase 0 was verified locally on Node 23.3.0, which is not an LTS line. Upgrade it with `nvm use` when convenient.
+
+## TypeScript 6.0.3, not 7
+
+TypeScript 7.0.2 is the latest release, but `typescript-eslint` (which `eslint-config-next` relies on) declares support for `<6.1.0`. TypeScript 6.0.3 is the newest version the lint toolchain supports. Revisit when typescript-eslint adds TypeScript 7.
+
+## ESLint 9.39.5, not 10
+
+ESLint 10 exists, but `eslint-config-next` 16.4.6 is built and tested against ESLint 9. Staying on the last 9.x avoids plugin compatibility surprises.
+
+## Tailwind through the documented PostCSS plugin
+
+`create-next-app` generated a Turbopack loader rule for Tailwind. The Next.js and Tailwind docs describe `@tailwindcss/postcss` with a `postcss.config.mjs`, which also works with shadcn/ui, Prettier's Tailwind plugin and any bundler. The project uses that documented path. The generated `cacheComponents` and `partialPrefetching` flags are also off: Phase 0 has nothing to cache, and Cache Components adds rules about reading dynamic data such as the current time, which the health route does. Turn them on in a later phase if caching becomes useful.
+
+## shadcn/ui on the Radix base, with our own `cn` and Button
+
+`shadcn init` added an unpinned third-party package named `cn` and re-exported `cn` from it. That is a three-line helper, so `src/lib/utils.ts` implements it with `clsx` and `tailwind-merge`, which were already dependencies, and the `cn` package was removed. The generated Button was rewritten to match the design system (8px radius, yellow primary, physical press). `radix-ui` and `shadcn` are pinned to exact versions.
+
+## Contrast adjustments to three light-theme colours
+
+The spec asked for every text and background pair to meet WCAG AA. Three light values failed, so they were darkened in lightness only: focus `#2F6FDB` to `#2362CB` (links reached 3.8:1, now above 4.5:1), fault `#D2463C` to `#BC352B` (error text reached 3.6:1), and led-ok `#3FA36B` to `#3D9D67` (LED against the panel was 2.9:1, needs 3:1). All dark values and the signal yellow are unchanged. Yellow on a light panel is only 1.5:1, so it is never used as the sole indicator there; text on yellow is always ink at 9.7:1. `src/design-tokens.test.ts` now checks all pairs on every test run.
+
+## Extra tokens for text on the housing and for shadcn
+
+The spec has no colour for text on the machine-green housing, so `--housing-ink` (`#E8ECE6`) and `--housing-muted` were added and tested for contrast. shadcn's `bg-muted` needs a subtle fill, so `--muted-fill` exists. The spec's "muted" text token is exposed as `text-muted-foreground`, which is the name shadcn components already use.
+
+## Environment validation rules
+
+`src/env.ts` validates everything with zod and reports every problem at once, naming the variable and never printing a value. The spec says the database and Turnstile are required "only in production", but it also says the app must build and run on the `.env.example` defaults, and `next build` and `next start` both set `NODE_ENV=production`. So "production" means a real deployment: `NODE_ENV=production` with `LLM_MOCK=0`, or `VERCEL_ENV=production`. In production `LLM_MOCK` must be set explicitly, and `LLM_MOCK=1` is refused on a Vercel production deployment so fake answers cannot ship by accident. A real deployment also rejects Cloudflare's test keys and a salt shorter than 16 characters. `VOICE_MAX_SECONDS` is capped at 300. Validation runs at server start through `src/instrumentation.ts`, and `getServerEnv()` throws if called in the browser.
+
+## Default model IDs
+
+Groq's docs list `openai/gpt-oss-20b` (fastest, cheapest) and `openai/gpt-oss-120b` (flagship), and both support structured output, so they are the fast and quality defaults. For Gemini, `gemini-3.6-flash` is the only general model labelled stable. `gemini-4-carbon` is described as Google's strongest reasoning model but has no stability label, so it was not made the default for the judge. The judge still runs on a different vendor from Groq, which is what the spec requires. To try the stronger judge, change `GEMINI_MODEL_JUDGE` in `.env.local`.
+
+## Turnstile test keys in `.env.local`
+
+Cloudflare publishes dummy keys that always pass. They are in `.env.local` only, with a comment, and `.env.example` leaves both Turnstile values empty. Validation refuses them in a real deployment, so they cannot reach production unnoticed.
+
+## Health endpoint
+
+`GET /api/health` returns `status`, `time`, `llmMock` and a `services` object with a boolean each for `groq`, `gemini`, `database` and `turnstile`. A service counts as configured when its key and model names (or connection string) are present. If the environment is invalid it returns 503 with the names of the broken variables only. It sends `Cache-Control: no-store`.
+
+## Theme handling
+
+The theme is stored as `light` or `dark` under `pf-theme` in `localStorage`, and the inline `<head>` script follows the pattern from the Next.js "preventing flash before hydration" guide. With nothing stored it follows the system setting live. The toggle flips between the two themes and always saves an explicit choice. There is no third "back to system" control in Phase 0, to keep the header to one button; add one if it proves needed.
+
+## What the idle shell leaves out
+
+The layout sketch shows a mic button and a language selector. Neither can work until voice input exists, and the working rules say to leave out anything that cannot work, so they are not drawn. The Forge prompt button is present but disabled, with a line beside it saying generation is not connected. That line should be deleted in Phase 1 when the button works. The quality report strip is Phase 7. No sample prompts, scores or numbers appear anywhere.
+
+## The one plain line is the page heading
+
+The sentence explaining what the app does is the page's `h1`, set at a modest size, so the page has a proper heading for screen readers without a marketing headline.
+
+## Fonts
+
+Archivo is loaded with its width axis and used at 118% width for the wordmark and headings. IBM Plex Sans is the body font. IBM Plex Mono is loaded but not preloaded because it appears only in the output console, which arrives later.
+
+## Testing approach
+
+Unit tests cover the env schema, the service flags, the motion tokens and the colour contrast pairs. The Playwright smoke test runs against the production build at 1280px (Desktop Chrome) and on a phone viewport (Pixel 7, also Chromium, so only one browser is installed). It checks the page loads without console errors, the theme toggle works both ways and survives a reload, the system theme applies with no flash, and the health endpoint returns booleans only.
+
+## CI
+
+The workflow runs install, a Prettier check, lint, typecheck, unit tests, build, then Playwright, all with `LLM_MOCK=1`. The Prettier check is one addition to the requested list because it costs seconds. Actions are pinned to major version tags, not commit hashes. Pin hashes if the repo's supply-chain requirements tighten.
+
+## pnpm 12 settings
+
+pnpm 12's release-age protection held back `lucide-react@1.72.0` as too new, so it is listed in `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`. Remove that line once the release is old enough. The scaffold also disabled install scripts for `sharp` and `unrs-resolver`. Nothing in Phase 0 needs them.
+
+## Not installed yet
+
+Drizzle, the Neon driver, the Vercel AI SDK and its Groq and Google providers arrive in Phase 1, as the brief says. No paid service was added.
+
+## Icon
+
+`src/app/icon.svg` replaces the default favicon with a yellow indicator square on a green housing.
