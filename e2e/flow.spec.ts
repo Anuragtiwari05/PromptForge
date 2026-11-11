@@ -86,7 +86,9 @@ test.describe("the describe and clarify flow", () => {
     await expect(
       page.getByRole("button", { name: "Change tool" }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: /forge/i })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Forge prompt" }),
+    ).toBeEnabled();
 
     expect(problems).toEqual([]);
   });

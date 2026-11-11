@@ -22,6 +22,8 @@ export class LlmError extends Error {
   readonly rawText?: string;
   /** True for 429, 5xx and network errors: worth an exponential backoff retry. */
   readonly retryable: boolean;
+  /** How long the provider asked us to wait (Retry-After), in milliseconds. */
+  readonly retryAfterMs?: number;
 
   constructor(
     code: LlmErrorCode,
@@ -31,6 +33,7 @@ export class LlmError extends Error {
       provider?: ProviderName;
       rawText?: string;
       cause?: unknown;
+      retryAfterMs?: number;
     } = {},
   ) {
     super(
@@ -43,6 +46,7 @@ export class LlmError extends Error {
     this.provider = options.provider;
     this.rawText = options.rawText;
     this.retryable = RETRYABLE.has(code);
+    this.retryAfterMs = options.retryAfterMs;
   }
 }
 
@@ -74,6 +78,22 @@ function numericStatus(error: unknown): number | undefined {
   const record = error as { status?: unknown; statusCode?: unknown };
   const value = record.statusCode ?? record.status;
   return typeof value === "number" ? value : undefined;
+}
+
+/**
+ * The provider's Retry-After header, in milliseconds. Providers send either a
+ * number of seconds or an HTTP date. Returns undefined if there is none.
+ */
+export function retryAfterMs(error: unknown): number | undefined {
+  const headers = (error as { responseHeaders?: Record<string, string> } | null)
+    ?.responseHeaders;
+  const raw = headers?.["retry-after"] ?? headers?.["Retry-After"];
+  if (!raw) return undefined;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0)
+    return Math.round(seconds * 1000);
+  const date = Date.parse(raw);
+  return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
 }
 
 function causeMessage(error: unknown): string {
@@ -112,6 +132,7 @@ export function classifyError(
           provider,
           rawText: error.rawText,
           cause: error.cause,
+          retryAfterMs: error.retryAfterMs,
         });
   }
 
@@ -145,6 +166,7 @@ export function classifyError(
         status,
         provider,
         cause: error,
+        retryAfterMs: retryAfterMs(error),
       },
     );
   }

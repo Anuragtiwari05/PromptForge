@@ -1,0 +1,102 @@
+{
+  "purpose": "judge",
+  "usage": {
+    "tokensIn": 1400,
+    "tokensOut": 420
+  },
+  "structured": {
+    "goal_clarity": {
+      "score": 8,
+      "evidence": "The goal is stated in one sentence at the start of the task."
+    },
+    "context_sufficiency": {
+      "score": 7,
+      "evidence": "Project, users and stack are given, but the existing code is only described as empty."
+    },
+    "requirements_completeness": {
+      "score": 6,
+      "evidence": "Core features are listed generically and no feature is named."
+    },
+    "constraints_scope": {
+      "score": 7,
+      "evidence": "Constraints and out-of-scope items are stated."
+    },
+    "acceptance_criteria": {
+      "score": 5,
+      "evidence": "The criteria are testable but do not cover individual features."
+    },
+    "edge_cases": {
+      "score": 4,
+      "evidence": "Only invalid input is mentioned. Empty states and limits are not."
+    },
+    "structure_fit": {
+      "score": 9,
+      "evidence": "The structure matches the target tool."
+    },
+    "faithfulness": {
+      "score": 9,
+      "evidence": "Nothing is invented. Defaults are marked as suggested."
+    },
+    "suggestions": [
+      {
+        "title": "Add edge case requirements",
+        "instruction": "Add requirements for empty states, very large input and repeated requests."
+      },
+      {
+        "title": "Make acceptance criteria per feature",
+        "instruction": "Write one testable acceptance criterion for each requirement."
+      },
+      {
+        "title": "Name the core features",
+        "instruction": "List the core features explicitly in the requirements instead of describing them generally."
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "a refined prompt scores higher",
+      "when": ["additionally, cover testing"],
+      "structured": {
+        "goal_clarity": {
+          "score": 8,
+          "evidence": "The goal is stated in one sentence at the start of the task."
+        },
+        "context_sufficiency": {
+          "score": 7,
+          "evidence": "Project, users and stack are given."
+        },
+        "requirements_completeness": {
+          "score": 8,
+          "evidence": "Testing requirements were added for every endpoint."
+        },
+        "constraints_scope": {
+          "score": 8,
+          "evidence": "Constraints and out-of-scope items are stated."
+        },
+        "acceptance_criteria": {
+          "score": 8,
+          "evidence": "Criteria are testable and now include the empty state."
+        },
+        "edge_cases": {
+          "score": 8,
+          "evidence": "Empty state, invalid input and the largest input are covered."
+        },
+        "structure_fit": {
+          "score": 9,
+          "evidence": "The structure matches the target tool."
+        },
+        "faithfulness": {
+          "score": 9,
+          "evidence": "Nothing is invented."
+        },
+        "suggestions": [
+          {
+            "title": "Name the core features",
+            "instruction": "List the core features explicitly in the requirements."
+          }
+        ]
+      }
+    }
+  ],
+  "text": ""
+}

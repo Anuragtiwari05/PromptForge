@@ -49,6 +49,25 @@ export function backoffDelay(
   return Math.min(config.maxDelayMs, Math.round(raw * (1 + 0.25 * jitter)));
 }
 
+/** The longest we will wait because a provider said "retry after". */
+export const MAX_RETRY_AFTER_MS = 20_000;
+
+/**
+ * How long to wait before a retry: the exponential backoff, or the provider's
+ * own Retry-After if that is longer (capped), so a rate limit that clears in
+ * ten seconds is not retried after one.
+ */
+export function waitBeforeRetry(
+  error: LlmError,
+  attempt: number,
+  config: RetryConfig = DEFAULT_RETRY,
+  jitter = 0,
+): number {
+  const backoff = backoffDelay(attempt, config, jitter);
+  const asked = Math.min(error.retryAfterMs ?? 0, MAX_RETRY_AFTER_MS);
+  return Math.max(backoff, asked);
+}
+
 /**
  * Run `run`, retrying only errors marked retryable (429, 5xx, network) with
  * exponential backoff. Any other error is thrown at once.
@@ -75,7 +94,7 @@ export async function withRetry<T>(
     } catch (thrown) {
       const error = options.toError(thrown);
       if (!error.retryable || attempt >= config.retries) throw error;
-      const delay = backoffDelay(attempt, config, random());
+      const delay = waitBeforeRetry(error, attempt, config, random());
       options.onRetry?.(error, attempt + 1, delay);
       await sleep(delay, options.signal);
     }

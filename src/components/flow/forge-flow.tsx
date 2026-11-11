@@ -6,6 +6,8 @@ import { ClarifyStep } from "@/components/flow/clarify-step";
 import { DescribeStep } from "@/components/flow/describe-step";
 import type { UiError } from "@/components/flow/error-notice";
 import { SummaryStep } from "@/components/flow/summary-step";
+import { GenerateView } from "@/components/forge/generate-view";
+import type { StationStates } from "@/components/pet-track";
 import { TargetStep } from "@/components/flow/target-step";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,7 +64,8 @@ function toUiError(error: unknown): UiError {
 function stepFor(
   session: SessionView | null,
   changingTool: boolean,
-): "describe" | "clarify" | "target" | "summary" {
+  forging = false,
+): "describe" | "clarify" | "target" | "summary" | "generate" {
   if (!session) return "describe";
   switch (session.status) {
     case "clarifying":
@@ -70,9 +73,11 @@ function stepFor(
     case "choosing_target":
       return "target";
     case "ready":
+      if (forging) return "generate";
       return changingTool ? "target" : "summary";
     default:
-      return "summary";
+      // generating and generated
+      return "generate";
   }
 }
 
@@ -82,8 +87,12 @@ function isEditing(session: SessionView | null): boolean {
   return lastQuestionRound(session.rounds)?.answers !== undefined;
 }
 
-function stepKey(session: SessionView | null, changingTool: boolean): string {
-  const step = stepFor(session, changingTool);
+function stepKey(
+  session: SessionView | null,
+  changingTool: boolean,
+  forging = false,
+): string {
+  const step = stepFor(session, changingTool, forging);
   if (step !== "clarify" || !session) return step;
   const round = lastQuestionRound(session.rounds);
   return `clarify-${round?.round ?? 0}${isEditing(session) ? "-edit" : ""}`;
@@ -94,12 +103,21 @@ function stepKey(session: SessionView | null, changingTool: boolean): string {
  * the browser (id and token in localStorage) so a refresh resumes it, and
  * never clears what the visitor typed when something goes wrong.
  */
-export function ForgeFlow() {
+export function ForgeFlow({
+  onStations,
+}: {
+  /** Lets the PET track at the top of the panel follow the generation. */
+  onStations?: (stations: StationStates) => void;
+}) {
   const reduced = useReducedMotion() ?? false;
   const { containerRef, getToken } = useTurnstile();
 
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<SessionView | null>(null);
+  // The token is also kept in state so the generate step can receive it.
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  // True once Forge prompt was pressed on the summary.
+  const [forging, setForging] = useState(false);
   const [idea, setIdea] = useState("");
   const [context, setContext] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
@@ -136,6 +154,7 @@ export function ForgeFlow() {
       .then((response) => {
         if (cancelled || !response || !stored) return;
         token.current = stored.token;
+        setSessionToken(stored.token);
         setSession(response.session);
       })
       .catch((caught: unknown) => {
@@ -184,6 +203,7 @@ export function ForgeFlow() {
         const response = await action();
         if (response.token) {
           token.current = response.token;
+          setSessionToken(response.token);
           saveStoredSession({ id: response.session.id, token: response.token });
         }
         apply(
@@ -200,6 +220,8 @@ export function ForgeFlow() {
           // The session no longer exists on the server. Start fresh, keep the text.
           clearStoredSession();
           token.current = null;
+          setSessionToken(null);
+          setForging(false);
           setSession(null);
           setChangingTool(false);
           setError(SESSION_GONE);
@@ -254,6 +276,8 @@ export function ForgeFlow() {
   const startOver = () => {
     clearStoredSession();
     token.current = null;
+    setSessionToken(null);
+    setForging(false);
     focusNextHeading.current = true;
     setDirection(-1);
     setSession(null);
@@ -261,8 +285,8 @@ export function ForgeFlow() {
     setError(null);
   };
 
-  const step = stepFor(session, changingTool);
-  const key = loading ? "loading" : stepKey(session, changingTool);
+  const step = stepFor(session, changingTool, forging);
+  const key = loading ? "loading" : stepKey(session, changingTool, forging);
   const hasQuestions =
     session?.rounds.some((r) => r.questions.length > 0) ?? false;
   const motionProps = stepSlide(direction, reduced);
@@ -351,6 +375,12 @@ export function ForgeFlow() {
               busy={busy !== null}
               error={error}
               hasQuestions={hasQuestions}
+              onForge={() => {
+                focusNextHeading.current = true;
+                setDirection(1);
+                setError(null);
+                setForging(true);
+              }}
               onEditAnswers={editAnswers}
               onChangeTool={() => {
                 focusNextHeading.current = true;
@@ -359,6 +389,16 @@ export function ForgeFlow() {
                 setChangingTool(true);
               }}
               onRetry={onRetry}
+              headingRef={headingRef}
+            />
+          )}
+          {!loading && step === "generate" && session && sessionToken && (
+            <GenerateView
+              session={session}
+              token={sessionToken}
+              autoStart={forging && session.status === "ready"}
+              onSession={setSession}
+              onStations={onStations}
               headingRef={headingRef}
             />
           )}

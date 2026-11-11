@@ -17,9 +17,17 @@ const EVENTS: SessionEvent[] = [
   "choose_target",
   "edit_answers",
   "change_target",
+  "start_generating",
+  "generation_succeeded",
+  "generation_failed",
 ];
 
-const ctx: TransitionContext = { clarifyRound: 1, hasQuestions: true };
+const ctx: TransitionContext = {
+  clarifyRound: 1,
+  hasQuestions: true,
+  hasVersions: false,
+  generationStale: false,
+};
 
 /** Every allowed transition, written out by hand. Anything else must be refused. */
 const ALLOWED: Array<[SessionStatus, SessionEvent, SessionStatus]> = [
@@ -33,6 +41,11 @@ const ALLOWED: Array<[SessionStatus, SessionEvent, SessionStatus]> = [
   ["choosing_target", "edit_answers", "clarifying"],
   ["ready", "edit_answers", "clarifying"],
   ["ready", "change_target", "choosing_target"],
+  ["ready", "start_generating", "generating"],
+  ["generated", "start_generating", "generating"],
+  ["generating", "generation_succeeded", "generated"],
+  // With no saved version a failed generation goes back to ready.
+  ["generating", "generation_failed", "ready"],
 ];
 
 describe("session state machine", () => {
@@ -56,16 +69,8 @@ describe("session state machine", () => {
         refused += 1;
       }
     }
-    // 6 statuses x 8 events = 48 combinations, 10 of them allowed.
-    expect(refused).toBe(38);
-  });
-
-  it("has no way out of the reserved Phase 3 statuses yet", () => {
-    for (const from of ["generating", "generated"] as const) {
-      for (const event of EVENTS) {
-        expect(transition(from, event, ctx).ok).toBe(false);
-      }
-    }
+    // 6 statuses x 11 events = 66 combinations, 14 of them allowed.
+    expect(refused).toBe(52);
   });
 
   it("allows at most 2 rounds of questions", () => {
@@ -106,5 +111,46 @@ describe("session state machine", () => {
     expect(canEditAnswers("ready")).toBe(true);
     expect(canEditAnswers("clarifying")).toBe(false);
     expect(canEditAnswers("generated")).toBe(false);
+  });
+});
+
+describe("generation transitions", () => {
+  it("a failed generation lands back on generated when a version already exists", () => {
+    expect(
+      transition("generating", "generation_failed", {
+        ...ctx,
+        hasVersions: true,
+      }),
+    ).toEqual({
+      ok: true,
+      status: "generated",
+    });
+  });
+
+  it("refuses to start while another generation is running", () => {
+    const result = transition("generating", "start_generating", ctx);
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error.message).toContain(
+      "already being written",
+    );
+  });
+
+  it("lets a stale generation be started again (the function was cut off)", () => {
+    expect(
+      transition("generating", "start_generating", {
+        ...ctx,
+        generationStale: true,
+      }),
+    ).toEqual({
+      ok: true,
+      status: "generating",
+    });
+  });
+
+  it("cannot edit answers or change tool while generating or generated", () => {
+    for (const from of ["generating", "generated"] as const) {
+      expect(transition(from, "edit_answers", ctx).ok).toBe(false);
+      expect(transition(from, "change_target", ctx).ok).toBe(false);
+    }
   });
 });

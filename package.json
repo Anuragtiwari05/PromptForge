@@ -19,6 +19,7 @@
     "format:check": "prettier --check .",
     "llm:check": "tsx scripts/llm-check.ts",
     "clarify:try": "tsx scripts/clarify-try.ts",
+    "forge:try": "tsx scripts/forge-try.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"

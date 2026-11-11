@@ -36,23 +36,49 @@ const fixtureSchema = z.object({
       }),
     )
     .optional(),
+  /** Scripted streamed texts, matched the same way as `cases`. */
+  textCases: z
+    .array(
+      z.object({
+        name: z.string().optional(),
+        when: z.array(z.string().min(1)).min(1),
+        text: z.string(),
+      }),
+    )
+    .optional(),
   text: z.string(),
   usage: z.object({ tokensIn: z.number(), tokensOut: z.number() }),
 });
 
 type Fixture = z.infer<typeof fixtureSchema>;
 
-/** The scripted answer for these messages: the first matching case, or the default. */
-function pickStructured(fixture: Fixture, messages: Message[]): unknown {
-  const userText = messages
+function userText(messages: Message[]): string {
+  return messages
     .filter((message) => message.role === "user")
     .map((message) => message.content)
     .join("\n")
     .toLowerCase();
+}
+
+const matches = (when: string[], haystack: string) =>
+  when.every((phrase) => haystack.includes(phrase.toLowerCase()));
+
+/** The scripted answer for these messages: the first matching case, or the default. */
+function pickStructured(fixture: Fixture, messages: Message[]): unknown {
+  const haystack = userText(messages);
   const match = fixture.cases?.find((scripted) =>
-    scripted.when.every((phrase) => userText.includes(phrase.toLowerCase())),
+    matches(scripted.when, haystack),
   );
   return match ? match.structured : fixture.structured;
+}
+
+/** The scripted streamed text for these messages. */
+function pickText(fixture: Fixture, messages: Message[]): string {
+  const haystack = userText(messages);
+  const match = fixture.textCases?.find((scripted) =>
+    matches(scripted.when, haystack),
+  );
+  return match ? match.text : fixture.text;
 }
 
 const failureSchema = z.object({
@@ -134,7 +160,7 @@ function mockAdapter(
         usage: fixture.usage,
       };
     },
-    streamText({ purpose, signal }) {
+    streamText({ purpose, messages, signal }) {
       // The usage promise settles once the text has been read to the end.
       let resolveUsage!: (usage: Usage) => void;
       let rejectUsage!: (reason: unknown) => void;
@@ -148,10 +174,12 @@ function mockAdapter(
         try {
           maybeFail();
           const fixture = loadFixture(dir, purpose, name);
-          for (let i = 0; i < fixture.text.length; i += 4) {
+          const text = pickText(fixture, messages);
+          for (let i = 0; i < text.length; i += 40) {
             if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-            yield fixture.text.slice(i, i + 4);
-            await Promise.resolve();
+            yield text.slice(i, i + 40);
+            // A short pause so a mock stream looks like a stream in the browser.
+            await new Promise((resolve) => setTimeout(resolve, 2));
           }
           resolveUsage(fixture.usage);
         } catch (error) {

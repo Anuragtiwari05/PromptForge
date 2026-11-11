@@ -247,3 +247,37 @@ Idea 5 to 4000 characters, context up to 8000, answers up to 1000, request bodie
 ## Not done yet
 
 Deleting old sessions automatically is in the polish phase, as the brief says. Until then sessions stay in the database.
+
+# Phases 3 and 4: PET engine, generation, score, Re-forge
+
+## Streaming protocol and what is checked before it opens
+
+Generate, refine and re-forge answer with newline-delimited JSON (`application/x-ndjson`): `stage`, `pet`, `text`, `version`, `score`, `score_error`, `error`, `done`. Everything that can be refused (origin, token, input, state, limits) is checked before the stream opens, so those are ordinary JSON errors with the right status. The routes set `maxDuration = 300`, which Vercel's current docs give as both the default and the maximum on Hobby with Fluid Compute, and within the limit on every other plan.
+
+## One PET call, then the nodes step through
+
+The PET is one structured call, as the brief says, so it arrives whole. The PET track fills node by node as the three cards reveal one after another (350 ms apart), not as three separate model calls.
+
+## Failure and Stop
+
+A stream that fails or is stopped saves no version and puts the session back (`ready`, or `generated` if a version exists). The partial text stays on screen with a Retry button and is marked as not saved. A generation that has been `generating` for more than 2 minutes is treated as dead (the function was cut off), so a retry is allowed. A failed score never loses the prompt: the version is saved and a "Score again" button calls `POST /api/sessions/:id/score`, the one route beyond the three in the brief. Versions are capped at 20 per session.
+
+## The PET is written in English
+
+The final prompt is in English, and the PET feeds it, so the PET cards are English too; the visitor's own domain words are kept. Editing a card works in any language; the rebuild translates.
+
+## The score
+
+The judge sees the idea, the answers, the target, a short note on the target's format and the finished prompt, not the writer's instructions. It returns eight 0 to 10 scores with evidence and up to 3 suggestions; the overall 0 to 100 is calculated in code with the brief's weights. Hard checks are in code (length, placeholders, structure for the tool, canary) and are shown next to the score, never folded into it. Copilot prompts are checked for 30 to 200 words; the others 250 to 900.
+
+## Minimal PET
+
+Real runs showed the model piling Docker, CI/CD and cloud hosting onto a plain API when told "You decide". The PET prompt now asks for the smallest version, at most three suggested defaults, and puts extras in out of scope.
+
+## Retry-After
+
+Free-tier keys hit per-minute token limits on back-to-back calls. A 429's `Retry-After` header is now honoured (capped at 20 s) instead of the 0.5 to 1 s backoff, for both structured and streamed calls. With a free Gemini key the daily quota can run out, in which case the judge falls back to Groq as designed (recorded as `used_fallback`).
+
+## Interface notes
+
+The forge panel keeps the Phase 2 controls; the prompt is on the left and the score panel on the right from the `lg` breakpoint, stacked below it. Scores count up from 0 with the ring (`countUp`, `scoreRing`), the bars draw with a stagger, and evidence shows on hover and on keyboard focus. The output console scrolls inside a fixed height and follows the stream. Clipboard text on Windows is read back with CRLF line endings by the operating system; the copied text is the exact prompt.

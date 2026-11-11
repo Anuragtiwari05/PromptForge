@@ -4,7 +4,7 @@ import { buildProviderChain } from "@/lib/llm/chain";
 import { defaultCallLogger } from "@/lib/llm/call-log";
 import { classifyError, LlmError } from "@/lib/llm/errors";
 import {
-  backoffDelay,
+  waitBeforeRetry,
   DEFAULT_RETRY,
   DEFAULT_TIMEOUT_MS,
   realSleep,
@@ -404,7 +404,10 @@ export function streamText(
             if (error.code === "aborted" || sentText) throw await fail(error);
             if (error.retryable && attempt < retry.retries) {
               try {
-                await sleep(backoffDelay(attempt, retry, random()), userSignal);
+                await sleep(
+                  waitBeforeRetry(error, attempt, retry, random()),
+                  userSignal,
+                );
               } catch (sleepError) {
                 throw await fail(
                   classifyError(sleepError, adapter.name, { userSignal }),

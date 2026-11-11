@@ -1,4 +1,12 @@
 import { z } from "zod";
+import {
+  petSchema,
+  TARGETS,
+  versionSchema,
+  type Target,
+} from "@/lib/forge/schemas";
+
+export { TARGETS, type Target } from "@/lib/forge/schemas";
 
 /**
  * Shapes shared by the clarifier, the database (jsonb columns), the API and
@@ -22,16 +30,6 @@ export const MIN_INPUT_CHARS = 5;
 export const MAX_INPUT_CHARS = 4000;
 export const MAX_CONTEXT_CHARS = 8000;
 export const MAX_ANSWER_CHARS = 1000;
-
-export const TARGETS = [
-  "claude",
-  "chatgpt",
-  "claude_code",
-  "cursor",
-  "github_copilot",
-  "generic",
-] as const;
-export type Target = (typeof TARGETS)[number];
 
 export const TASK_TYPES = [
   "new_app",
@@ -119,6 +117,10 @@ export const sessionViewSchema = z.object({
   clarifyRound: z.number().int().min(0).max(MAX_ROUNDS),
   rounds: z.array(roundSchema),
   assumptions: z.array(z.string()),
+  /** The Persona, Environment, Task breakdown, once generated. */
+  pet: petSchema.nullable(),
+  /** Every generated prompt, oldest first. */
+  versions: z.array(versionSchema),
 });
 export type SessionView = z.infer<typeof sessionViewSchema>;
 

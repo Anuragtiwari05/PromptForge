@@ -37,8 +37,29 @@ export class ApiError extends Error {
   }
 }
 
-const NETWORK_MESSAGE =
+export const NETWORK_MESSAGE =
   "PromptForge couldn't be reached. Check your connection and try again.";
+
+/** Turn an error response body into an ApiError whose message is safe to show. */
+export function errorFromPayload(status: number, payload: unknown): ApiError {
+  const parsed = apiErrorBodySchema.safeParse(payload);
+  if (parsed.success) {
+    const { code, message, retryAfterSeconds, retryable } = parsed.data.error;
+    return new ApiError(code, message, {
+      status,
+      retryAfterSeconds,
+      // A limit or a missing session will not fix itself by retrying at once.
+      retryable: retryable ?? (code !== "rate_limited" && code !== "not_found"),
+    });
+  }
+  return new ApiError(
+    "server_error",
+    "Something went wrong. Try again in a moment.",
+    {
+      status,
+    },
+  );
+}
 
 async function call<T>(
   path: string,
@@ -80,26 +101,7 @@ async function call<T>(
     );
   }
 
-  if (!response.ok) {
-    const parsed = apiErrorBodySchema.safeParse(payload);
-    if (parsed.success) {
-      const { code, message, retryAfterSeconds, retryable } = parsed.data.error;
-      throw new ApiError(code, message, {
-        status: response.status,
-        retryAfterSeconds,
-        // A limit or a missing session will not fix itself by retrying at once.
-        retryable:
-          retryable ?? (code !== "rate_limited" && code !== "not_found"),
-      });
-    }
-    throw new ApiError(
-      "server_error",
-      "Something went wrong. Try again in a moment.",
-      {
-        status: response.status,
-      },
-    );
-  }
+  if (!response.ok) throw errorFromPayload(response.status, payload);
 
   const parsed = options.schema.safeParse(payload);
   if (!parsed.success) {
@@ -159,6 +161,18 @@ export function sendTarget(
   return call(`${base}/${id}/target`, {
     token,
     body: { target },
+    schema: sessionResponseSchema,
+  });
+}
+
+export function sendScore(
+  id: string,
+  token: string,
+  version: number,
+): Promise<SessionResponse> {
+  return call(`${base}/${id}/score`, {
+    token,
+    body: { version },
     schema: sessionResponseSchema,
   });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef } from "react";
 import { EASE } from "@/lib/motion";
 
 /**
@@ -16,6 +17,15 @@ export function OutputConsole({
   forging: boolean;
 }) {
   const reduced = useReducedMotion() ?? false;
+  const regionRef = useRef<HTMLDivElement>(null);
+
+  // Follow the newest text while the prompt streams in. When it is finished, or
+  // a different version is shown, start at the top so it reads from the start.
+  useEffect(() => {
+    const region = regionRef.current;
+    if (!region) return;
+    region.scrollTop = forging ? region.scrollHeight : 0;
+  }, [text, forging]);
 
   return (
     <div className="relative rounded-md border border-line-strong bg-raised">
@@ -48,11 +58,13 @@ export function OutputConsole({
       )}
 
       <div
+        ref={regionRef}
         role="region"
         aria-label="Generated prompt"
-        aria-live="polite"
         aria-busy={forging}
-        className="min-h-32 px-4 py-3.5 font-mono text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap text-foreground"
+        // Scrollable, so it must be reachable with the keyboard.
+        tabIndex={0}
+        className="max-h-[32rem] min-h-32 overflow-y-auto px-4 py-3.5 font-mono text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
       >
         {text}
         {(forging || text.length > 0) && (

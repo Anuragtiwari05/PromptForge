@@ -2,7 +2,7 @@
 
 Describe a rough idea in English or any Indian language and get a precise prompt for the AI tool you use. Every prompt is built on the PET framework: Persona, Environment, Task.
 
-**Status: Phase 2.** Describe your idea in any language, answer PromptForge's questions (asked in your language, at most 2 rounds), pick your AI tool and see a summary. Prompt generation itself is not built yet. See [`docs/PROJECT.md`](docs/PROJECT.md) for the full brief.
+**Status: Phases 3 and 4.** Describe your idea in any language, answer PromptForge's questions, pick your AI tool, then forge: a PET breakdown (Persona, Environment, Task), a streamed prompt formatted for your tool, a quality score with suggestions, and Re-forge for another tool. See [`docs/PROJECT.md`](docs/PROJECT.md) for the full brief.
 
 ## Requirements
 
@@ -39,21 +39,22 @@ Check what is configured at any time with <http://localhost:3000/api/health>. It
 
 ## Scripts
 
-| Script                      | What it does                                                  |
-| --------------------------- | ------------------------------------------------------------- |
-| `pnpm dev`                  | Start the dev server                                          |
-| `pnpm build`                | Production build                                              |
-| `pnpm start`                | Serve the production build                                    |
-| `pnpm lint`                 | ESLint                                                        |
-| `pnpm typecheck`            | Generate Next.js route types, then `tsc --noEmit`             |
-| `pnpm test`                 | Unit and integration tests (Vitest)                           |
-| `pnpm test:e2e`             | Playwright smoke tests against a production build             |
-| `pnpm format`               | Format with Prettier (`format:check` only checks)             |
-| `pnpm llm:check`            | Real calls to Groq and Gemini, the fallback, and the database |
-| `pnpm clarify:try "<idea>"` | Run the real clarifier on one idea and print the questions    |
-| `pnpm db:generate`          | Create a migration from `src/db/schema.ts`                    |
-| `pnpm db:migrate`           | Apply migrations to the database in `DATABASE_URL`            |
-| `pnpm db:studio`            | Browse the database in Drizzle Studio                         |
+| Script                                    | What it does                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| `pnpm dev`                                | Start the dev server                                                 |
+| `pnpm build`                              | Production build                                                     |
+| `pnpm start`                              | Serve the production build                                           |
+| `pnpm lint`                               | ESLint                                                               |
+| `pnpm typecheck`                          | Generate Next.js route types, then `tsc --noEmit`                    |
+| `pnpm test`                               | Unit and integration tests (Vitest)                                  |
+| `pnpm test:e2e`                           | Playwright smoke tests against a production build                    |
+| `pnpm format`                             | Format with Prettier (`format:check` only checks)                    |
+| `pnpm llm:check`                          | Real calls to Groq and Gemini, the fallback, and the database        |
+| `pnpm clarify:try "<idea>"`               | Run the real clarifier on one idea and print the questions           |
+| `pnpm forge:try "<idea>" --target claude` | Run the whole pipeline with real keys: PET, prompt, checks and score |
+| `pnpm db:generate`                        | Create a migration from `src/db/schema.ts`                           |
+| `pnpm db:migrate`                         | Apply migrations to the database in `DATABASE_URL`                   |
+| `pnpm db:studio`                          | Browse the database in Drizzle Studio                                |
 
 The first time you run the end-to-end tests, install the browser with `pnpm exec playwright install chromium`.
 

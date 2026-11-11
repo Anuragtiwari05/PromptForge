@@ -11,6 +11,7 @@ import {
   type SessionStatus,
   type SessionView,
 } from "@/lib/session/schemas";
+import { petSchema, versionSchema } from "@/lib/forge/schemas";
 import { tokenMatches } from "@/lib/session/token";
 
 const uuidSchema = z.string().uuid();
@@ -32,6 +33,8 @@ export function toSessionView(row: SessionRow): SessionView {
     clarifyRound: Math.min(2, Math.max(0, row.clarifyRound)),
     rounds: z.array(roundSchema).catch([]).parse(row.messages),
     assumptions: z.array(z.string()).catch([]).parse(row.assumptions),
+    pet: petSchema.nullable().catch(null).parse(row.pet),
+    versions: z.array(versionSchema).catch([]).parse(row.versions),
   };
 }
 

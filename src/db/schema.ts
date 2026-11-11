@@ -88,6 +88,10 @@ export const sessions = pgTable(
     messages: jsonb("messages").notNull().default([]),
     /** What PromptForge will assume for anything left unknown. */
     assumptions: jsonb("assumptions").notNull().default([]),
+    /** The Persona, Environment, Task breakdown, once generated. */
+    pet: jsonb("pet"),
+    /** Every generated prompt with its checks and score, oldest first. */
+    versions: jsonb("versions").notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

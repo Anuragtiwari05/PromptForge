@@ -35,6 +35,7 @@ export function SummaryStep({
   busy,
   error,
   hasQuestions,
+  onForge,
   onEditAnswers,
   onChangeTool,
   onRetry,
@@ -44,6 +45,7 @@ export function SummaryStep({
   busy: boolean;
   error: UiError | null;
   hasQuestions: boolean;
+  onForge: () => void;
   onEditAnswers: () => void;
   onChangeTool: () => void;
   onRetry: () => void;
@@ -152,7 +154,15 @@ export function SummaryStep({
 
       {error && <ErrorNotice error={error} onRetry={onRetry} />}
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={onForge}
+          className="w-full sm:w-auto"
+        >
+          Forge prompt
+        </Button>
         {hasQuestions && (
           <Button
             type="button"

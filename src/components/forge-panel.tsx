@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ForgeFlow } from "@/components/flow/forge-flow";
 import {
   ForgePreview,
@@ -8,7 +8,7 @@ import {
   type ForgeView,
 } from "@/components/forge-preview";
 import { OutputConsole } from "@/components/output-console";
-import { PetTrack } from "@/components/pet-track";
+import { PetTrack, type StationStates } from "@/components/pet-track";
 import { INTRO_TIMELINE } from "@/lib/motion";
 import { useIntroAnimation } from "@/lib/use-motion";
 
@@ -24,6 +24,13 @@ export function ForgePanel() {
 
   const showOutput = view.forging || view.text.length > 0;
 
+  // The real generation drives the PET track through this.
+  const setStations = useCallback(
+    (stations: StationStates) =>
+      setView((current) => ({ ...current, stations })),
+    [],
+  );
+
   return (
     <section
       ref={panelRef}
@@ -33,7 +40,7 @@ export function ForgePanel() {
     >
       <PetTrack stations={view.stations} />
 
-      <ForgeFlow />
+      <ForgeFlow onStations={setStations} />
 
       {showOutput && <OutputConsole text={view.text} forging={view.forging} />}
 
