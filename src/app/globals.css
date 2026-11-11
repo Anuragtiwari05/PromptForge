@@ -104,8 +104,22 @@
   --radius-lg: 8px;
   --radius-xl: 12px;
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /*
+   * Geist first. For characters it lacks (Indian scripts) the browser falls
+   * through to the Noto Sans family for that script, then to the system font.
+   */
+  --font-sans:
+    var(--font-geist-sans), var(--font-noto-devanagari), var(--font-noto-tamil),
+    var(--font-noto-telugu), var(--font-noto-bengali),
+    var(--font-noto-gujarati), var(--font-noto-kannada),
+    var(--font-noto-malayalam), var(--font-noto-gurmukhi), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono:
+    var(--font-geist-mono), var(--font-noto-devanagari), var(--font-noto-tamil),
+    var(--font-noto-telugu), var(--font-noto-bengali),
+    var(--font-noto-gujarati), var(--font-noto-kannada),
+    var(--font-noto-malayalam), var(--font-noto-gurmukhi), ui-monospace,
+    monospace;
 }
 
 /* Type scale. Strong contrast between the headline and small text. */

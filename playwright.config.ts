@@ -5,6 +5,9 @@ const isCI = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
+  // Slow CI machines need a little more than the 5 s default.
+  expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
@@ -25,6 +28,13 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !isCI,
     timeout: 240_000,
-    env: { LLM_MOCK: "1" },
+    env: {
+      // Fake AI answers, an in-memory database (empty DATABASE_URL), and limits
+      // high enough that many tests can share one IP.
+      LLM_MOCK: "1",
+      DATABASE_URL: "",
+      DAILY_PROMPTS_PER_IP: "100000",
+      LLM_CALLS_PER_MINUTE: "100000",
+    },
   },
 });

@@ -1,5 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Geist,
+  Geist_Mono,
+  Noto_Sans_Bengali,
+  Noto_Sans_Devanagari,
+  Noto_Sans_Gujarati,
+  Noto_Sans_Gurmukhi,
+  Noto_Sans_Kannada,
+  Noto_Sans_Malayalam,
+  Noto_Sans_Tamil,
+  Noto_Sans_Telugu,
+} from "next/font/google";
 import "./globals.css";
 import { DotGrid } from "@/components/dot-grid";
 import { IntroController } from "@/components/intro-controller";
@@ -23,6 +34,74 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+// Geist has no Indian-script glyphs. These Noto Sans fonts cover them, and are
+// named after Geist in the font stack (see globals.css). Each family is split
+// by Unicode range and not preloaded, so the browser downloads one only when a
+// page actually shows that script. English-only visitors download none.
+const notoDevanagari = Noto_Sans_Devanagari({
+  subsets: ["devanagari"],
+  variable: "--font-noto-devanagari",
+  display: "swap",
+  preload: false,
+});
+const notoTamil = Noto_Sans_Tamil({
+  subsets: ["tamil"],
+  variable: "--font-noto-tamil",
+  display: "swap",
+  preload: false,
+});
+const notoTelugu = Noto_Sans_Telugu({
+  subsets: ["telugu"],
+  variable: "--font-noto-telugu",
+  display: "swap",
+  preload: false,
+});
+const notoBengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  variable: "--font-noto-bengali",
+  display: "swap",
+  preload: false,
+});
+const notoGujarati = Noto_Sans_Gujarati({
+  subsets: ["gujarati"],
+  variable: "--font-noto-gujarati",
+  display: "swap",
+  preload: false,
+});
+const notoKannada = Noto_Sans_Kannada({
+  subsets: ["kannada"],
+  variable: "--font-noto-kannada",
+  display: "swap",
+  preload: false,
+});
+const notoMalayalam = Noto_Sans_Malayalam({
+  subsets: ["malayalam"],
+  variable: "--font-noto-malayalam",
+  display: "swap",
+  preload: false,
+});
+const notoGurmukhi = Noto_Sans_Gurmukhi({
+  subsets: ["gurmukhi"],
+  variable: "--font-noto-gurmukhi",
+  display: "swap",
+  preload: false,
+});
+
+const fontVariables = [
+  geistSans,
+  geistMono,
+  notoDevanagari,
+  notoTamil,
+  notoTelugu,
+  notoBengali,
+  notoGujarati,
+  notoKannada,
+  notoMalayalam,
+  notoGurmukhi,
+]
+  .map((font) => font.variable)
+  .join(" ");
+
 export const metadata: Metadata = {
   title: "PromptForge",
   description:
@@ -44,7 +123,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       suppressHydrationWarning
       data-theme="dark"
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={fontVariables}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

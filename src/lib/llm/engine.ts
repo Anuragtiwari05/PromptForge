@@ -79,9 +79,14 @@ function resolveChain(
   );
 }
 
-function safeLog(log: CallLogger, record: LlmCallRecord): void {
+/**
+ * Write the call record and wait for it. The wait matters on serverless: work
+ * left running after the response can be cut off, and the burst limit reads
+ * these records. A logging failure never breaks an AI call.
+ */
+async function safeLog(log: CallLogger, record: LlmCallRecord): Promise<void> {
   try {
-    void Promise.resolve(log(record)).catch(() => undefined);
+    await log(record);
   } catch {
     // Logging must never break an AI call.
   }
@@ -223,7 +228,7 @@ export async function generateStructured<T>(
         tokensOut: outcome.usage.tokensOut,
         latencyMs: now() - started,
       };
-      safeLog(log, {
+      await safeLog(log, {
         ipHash: options.ipHash,
         purpose: options.purpose,
         provider: meta.provider,
@@ -255,7 +260,7 @@ export async function generateStructured<T>(
     lastError ?? new LlmError("unknown", "No AI provider is configured.");
   const latencyMs = now() - started;
   if (lastAdapter) {
-    safeLog(log, {
+    await safeLog(log, {
       ipHash: options.ipHash,
       purpose: options.purpose,
       provider: lastAdapter.name,
@@ -310,11 +315,11 @@ export function streamText(
     let lastAdapter: ProviderAdapter | undefined;
     let failuresCount = 0;
 
-    const fail = (error: LlmError): LlmError => {
+    const fail = async (error: LlmError): Promise<LlmError> => {
       if (!finished) {
         finished = true;
         if (lastAdapter) {
-          safeLog(log, {
+          await safeLog(log, {
             ipHash: options.ipHash,
             purpose: options.purpose,
             provider: lastAdapter.name,
@@ -337,7 +342,7 @@ export function streamText(
       try {
         chain = resolveChain(options, deps);
       } catch (error) {
-        throw fail(classifyError(error));
+        throw await fail(classifyError(error));
       }
 
       let lastError: LlmError | undefined;
@@ -374,7 +379,7 @@ export function streamText(
               tokensOut: usage.tokensOut,
               latencyMs: now() - started,
             };
-            safeLog(log, {
+            await safeLog(log, {
               ipHash: options.ipHash,
               purpose: options.purpose,
               provider: meta.provider,
@@ -396,12 +401,12 @@ export function streamText(
             lastError = error;
             failuresCount += 1;
 
-            if (error.code === "aborted" || sentText) throw fail(error);
+            if (error.code === "aborted" || sentText) throw await fail(error);
             if (error.retryable && attempt < retry.retries) {
               try {
                 await sleep(backoffDelay(attempt, retry, random()), userSignal);
               } catch (sleepError) {
-                throw fail(
+                throw await fail(
                   classifyError(sleepError, adapter.name, { userSignal }),
                 );
               }
@@ -412,7 +417,7 @@ export function streamText(
         }
       }
 
-      throw fail(
+      throw await fail(
         lastError ?? new LlmError("unknown", "No AI provider is configured."),
       );
     } finally {

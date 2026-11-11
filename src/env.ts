@@ -244,7 +244,25 @@ export function parseServerEnv(
   };
 }
 
+/**
+ * Whether this is a real deployment: production with real AI keys, or Vercel
+ * production. Real deployments must have a database, Turnstile and a salt.
+ */
+export function isRealDeployment(
+  env: Pick<ServerEnv, "NODE_ENV" | "VERCEL_ENV" | "LLM_MOCK">,
+): boolean {
+  return (
+    (env.NODE_ENV === "production" && !env.LLM_MOCK) ||
+    env.VERCEL_ENV === "production"
+  );
+}
+
 let cachedServerEnv: ServerEnv | undefined;
+
+/** Forget the cached environment. Tests use this after changing process.env. */
+export function resetServerEnvCache(): void {
+  cachedServerEnv = undefined;
+}
 
 /** Validated server environment. Throws in the browser. */
 export function getServerEnv(): ServerEnv {

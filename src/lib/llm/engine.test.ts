@@ -349,7 +349,7 @@ describe("generateStructured with mock fixtures", () => {
     const result = await generateStructured(
       mockSchema,
       messages,
-      { purpose: "clarify" },
+      { purpose: "refine" },
       deps,
     );
 

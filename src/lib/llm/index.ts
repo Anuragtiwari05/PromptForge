@@ -17,7 +17,7 @@ export {
   wrapUserContext,
   wrapUserInput,
 } from "@/lib/llm/safety";
-export { FORGE_SESSION_PURPOSE, LLM_PURPOSES } from "@/lib/llm/types";
+export { LLM_PURPOSES } from "@/lib/llm/types";
 export type {
   CallMeta,
   CallOptions,

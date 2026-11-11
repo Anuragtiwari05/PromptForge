@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, trackProblems } from "./fixtures";
+import type { Page } from "@playwright/test";
 
 // Page background colours from docs/DESIGN.md, as the browser reports them.
 const PAGE_BG = {
@@ -6,19 +7,10 @@ const PAGE_BG = {
   light: "rgb(255, 255, 255)", // #FFFFFF
 };
 
-function trackProblems(page: Page): string[] {
-  const problems: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") problems.push(`console: ${message.text()}`);
-  });
-  page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
-  return problems;
-}
-
 const bodyBackground = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-test("the page loads with the idle forge shell and no console errors", async ({
+test("the page loads on the describe step with no console errors", async ({
   page,
 }) => {
   const problems = trackProblems(page);
@@ -35,7 +27,7 @@ test("the page loads with the idle forge shell and no console errors", async ({
     ),
   ).toBeVisible();
 
-  // The PET track is at rest: all three stations waiting.
+  // The PET track is at rest: generation arrives in a later phase.
   const stations = page.getByRole("list", { name: "Forge progress" });
   await expect(stations.getByRole("listitem")).toHaveText([
     "Persona: waiting",
@@ -43,10 +35,17 @@ test("the page loads with the idle forge shell and no console errors", async ({
     "Task: waiting",
   ]);
 
-  await expect(page.getByLabel("Your idea")).toBeEditable();
   await expect(
-    page.getByRole("button", { name: "Forge prompt" }),
-  ).toBeDisabled();
+    page.getByRole("heading", { level: 2, name: "Describe your idea" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Your idea")).toBeEditable();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+
+  // The mic and the Forge button are not drawn yet.
+  await expect(page.getByRole("button", { name: /voice|mic/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Forge prompt" })).toHaveCount(
+    0,
+  );
 
   expect(problems).toEqual([]);
 });

@@ -1,10 +1,17 @@
 import type { Database } from "@/db/client";
-import type { ServerEnv } from "@/env";
+import { isRealDeployment, type ServerEnv } from "@/env";
+import { apiError } from "@/lib/api/http";
 import { getClientIp, hashIp } from "@/lib/limits/ip";
 import { checkLimits } from "@/lib/limits/limits";
 
 export type GuardResult =
-  { ok: true; ipHash: string } | { ok: false; response: Response };
+  { ok: true; ipHash: string; ip: string } | { ok: false; response: Response };
+
+/**
+ * Used only outside real deployments, where IP_HASH_SALT may be unset. Real
+ * deployments always have a real salt (src/env.ts refuses to start without).
+ */
+const DEV_SALT = "promptforge-development-salt";
 
 /**
  * Hash the caller's IP and enforce the limits. Route handlers that call an AI
@@ -15,17 +22,19 @@ export type GuardResult =
 export async function guardRequest(
   request: Request,
   deps: { db: Database; env: ServerEnv },
-  options: { startsForgeSession: boolean },
+  options: { startsSession: boolean },
 ): Promise<GuardResult> {
   const { db, env } = deps;
-  const salt = env.IP_HASH_SALT;
+  const salt =
+    env.IP_HASH_SALT ?? (isRealDeployment(env) ? undefined : DEV_SALT);
   if (!salt) {
     throw new Error(
       "IP_HASH_SALT is not set. Generate one (see .env.example) and add it to .env.local.",
     );
   }
 
-  const ipHash = hashIp(getClientIp(request.headers), salt);
+  const ip = getClientIp(request.headers);
+  const ipHash = hashIp(ip, salt);
   const decision = await checkLimits(
     db,
     ipHash,
@@ -36,24 +45,14 @@ export async function guardRequest(
     options,
   );
 
-  if (decision.allowed) return { ok: true, ipHash };
+  if (decision.allowed) return { ok: true, ipHash, ip };
 
   return {
     ok: false,
-    response: Response.json(
-      {
-        error: "rate_limited",
-        reason: decision.reason,
-        message: decision.message,
-        retryAfterSeconds: decision.retryAfterSeconds,
-      },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": String(decision.retryAfterSeconds),
-          "Cache-Control": "no-store",
-        },
-      },
-    ),
+    response: apiError(429, "rate_limited", decision.message, {
+      retryAfterSeconds: decision.retryAfterSeconds,
+      reason: decision.reason,
+      headers: { "Retry-After": String(decision.retryAfterSeconds) },
+    }),
   };
 }

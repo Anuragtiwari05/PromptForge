@@ -38,6 +38,25 @@ export function resolveTurnstileSecret(env: ServerEnv): string {
 }
 
 /**
+ * Verify the token for a request, using the configured (or test) secret. In
+ * mock mode (LLM_MOCK=1) no real AI is used and the app can never be a real
+ * deployment, so the check is skipped and CI needs no Cloudflare access.
+ */
+export async function verifyRequestTurnstile(
+  env: ServerEnv,
+  token: string | undefined,
+  ip: string,
+  fetchImpl?: typeof fetch,
+): Promise<TurnstileResult> {
+  if (env.LLM_MOCK) return { success: true, errorCodes: [] };
+  return verifyTurnstile(token, {
+    secret: resolveTurnstileSecret(env),
+    ip,
+    fetchImpl,
+  });
+}
+
+/**
  * Check a token from the Turnstile widget. Fails closed: any problem talking
  * to Cloudflare counts as a failed check.
  */

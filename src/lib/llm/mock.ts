@@ -5,6 +5,7 @@ import { LlmError } from "@/lib/llm/errors";
 import type {
   LlmErrorCode,
   LlmPurpose,
+  Message,
   ProviderAdapter,
   ProviderName,
   Usage,
@@ -17,12 +18,42 @@ import type {
  * outage so the fallback to Gemini can be tested without a network call.
  */
 
+/**
+ * A fixture can hold scripted cases. The first case whose `when` phrases all
+ * appear (case-insensitive) in the user's messages is used; otherwise the
+ * default `structured` answer is. That keeps mock answers deterministic while
+ * letting one fixture cover many scenarios (languages, vague ideas, attacks).
+ */
 const fixtureSchema = z.object({
   purpose: z.string(),
   structured: z.unknown(),
+  cases: z
+    .array(
+      z.object({
+        name: z.string().optional(),
+        when: z.array(z.string().min(1)).min(1),
+        structured: z.unknown(),
+      }),
+    )
+    .optional(),
   text: z.string(),
   usage: z.object({ tokensIn: z.number(), tokensOut: z.number() }),
 });
+
+type Fixture = z.infer<typeof fixtureSchema>;
+
+/** The scripted answer for these messages: the first matching case, or the default. */
+function pickStructured(fixture: Fixture, messages: Message[]): unknown {
+  const userText = messages
+    .filter((message) => message.role === "user")
+    .map((message) => message.content)
+    .join("\n")
+    .toLowerCase();
+  const match = fixture.cases?.find((scripted) =>
+    scripted.when.every((phrase) => userText.includes(phrase.toLowerCase())),
+  );
+  return match ? match.structured : fixture.structured;
+}
 
 const failureSchema = z.object({
   provider: z.enum(["groq", "gemini"]),
@@ -94,11 +125,14 @@ function mockAdapter(
   return {
     name,
     model,
-    async generateObject({ purpose, signal }) {
+    async generateObject({ purpose, messages, signal }) {
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       maybeFail();
       const fixture = loadFixture(dir, purpose, name);
-      return { object: fixture.structured, usage: fixture.usage };
+      return {
+        object: pickStructured(fixture, messages),
+        usage: fixture.usage,
+      };
     },
     streamText({ purpose, signal }) {
       // The usage promise settles once the text has been read to the end.

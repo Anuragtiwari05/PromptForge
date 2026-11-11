@@ -4,7 +4,7 @@
   "private": true,
   "description": "Turn a rough idea, in any language, into a precise prompt built on the PET framework.",
   "engines": {
-    "node": "\u003e=20.9.0"
+    "node": ">=20.9.0"
   },
   "packageManager": "pnpm@12.18.0",
   "scripts": {
@@ -12,12 +12,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen \u0026\u0026 tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "llm:check": "tsx scripts/llm-check.ts",
+    "clarify:try": "tsx scripts/clarify-try.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"
@@ -25,6 +26,7 @@
   "dependencies": {
     "@ai-sdk/google": "4.0.117",
     "@ai-sdk/groq": "4.0.81",
+    "@electric-sql/pglite": "0.5.16",
     "@neondatabase/serverless": "1.2.0",
     "ai": "7.0.169",
     "class-variance-authority": "0.7.1",
@@ -41,7 +43,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.16",
     "@next/env": "16.4.6",
     "@playwright/test": "1.65.0",
     "@tailwindcss/postcss": "4.3.5",

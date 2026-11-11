@@ -8,6 +8,13 @@
       "when": 1794394892611,
       "tag": "0000_familiar_golden_guardian",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794396960390,
+      "tag": "0001_useful_starjammers",
+      "breakpoints": true
     }
   ]
 }

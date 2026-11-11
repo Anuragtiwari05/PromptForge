@@ -60,6 +60,48 @@ export const sharedPrompts = pgTable(
   (table) => [uniqueIndex("shared_prompts_slug_idx").on(table.slug)],
 );
 
+/**
+ * One run of the describe, clarify and choose-a-tool flow. There are no
+ * accounts: the browser holds a secret token and the table keeps only its hash.
+ * The shapes inside the jsonb columns are defined in src/lib/session/schemas.ts.
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** sha256 of the session token. The token itself is never stored. */
+    tokenHash: text("token_hash").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    /** collecting, clarifying, choosing_target, ready, generating, generated. */
+    status: text("status").notNull().default("collecting"),
+    originalInput: text("original_input").notNull(),
+    contextText: text("context_text"),
+    /** { code, name, script } */
+    detectedLanguage: jsonb("detected_language"),
+    understoodGoal: text("understood_goal"),
+    taskType: text("task_type"),
+    /** The AI tool the visitor chose. */
+    target: text("target"),
+    /** How many clarifier rounds have run (0, 1 or 2). */
+    clarifyRound: integer("clarify_round").notNull().default(0),
+    /** One record per clarifier round: its questions and the visitor's answers. */
+    messages: jsonb("messages").notNull().default([]),
+    /** What PromptForge will assume for anything left unknown. */
+    assumptions: jsonb("assumptions").notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("sessions_ip_hash_created_at_idx").on(table.ipHash, table.createdAt),
+  ],
+);
+
+export type SessionRow = typeof sessions.$inferSelect;
+export type NewSessionRow = typeof sessions.$inferInsert;
 export type LlmCallRow = typeof llmCalls.$inferSelect;
 export type NewLlmCallRow = typeof llmCalls.$inferInsert;
 export type SharedPromptRow = typeof sharedPrompts.$inferSelect;

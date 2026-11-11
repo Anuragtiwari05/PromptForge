@@ -1,9 +1,9 @@
 import type { ZodType } from "zod";
 
 /**
- * Why an AI call is made. Stored in llm_calls.purpose and used by the limits:
- * one "generate" call is one forge session. Feature functions for the other
- * purposes arrive in later phases.
+ * Why an AI call is made. Stored in llm_calls.purpose. "clarify" is used by
+ * the describe and clarify flow; the other purposes arrive with their feature
+ * functions in later phases.
  */
 export const LLM_PURPOSES = [
   "connection_check",
@@ -13,9 +13,6 @@ export const LLM_PURPOSES = [
   "refine",
 ] as const;
 export type LlmPurpose = (typeof LLM_PURPOSES)[number];
-
-/** Purposes that count as one forge session toward the daily limit. */
-export const FORGE_SESSION_PURPOSE: LlmPurpose = "generate";
 
 export type ProviderName = "groq" | "gemini";
 

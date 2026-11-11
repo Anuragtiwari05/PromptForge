@@ -33,10 +33,8 @@ export const defaultCallLogger: CallLogger = async (record) => {
 
   if (!ipHash) return;
   try {
-    const { getServerEnv } = await import("@/env");
-    if (!getServerEnv().DATABASE_URL) return;
     const { getDb } = await import("@/db/client");
-    await insertLlmCall(getDb(), { ...record, ipHash });
+    await insertLlmCall(await getDb(), { ...record, ipHash });
   } catch (error) {
     console.warn(
       JSON.stringify({

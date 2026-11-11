@@ -185,3 +185,65 @@ With `LLM_MOCK=1` the chain is built from mock adapters that read `fixtures/llm/
 ## What is not wired yet
 
 No route handler calls the AI layer, `guardRequest` or `verifyTurnstile` yet. They are built, tested and ready for Phase 2, and nothing in the running app changes in this part.
+
+# Phase 2: describe and clarify
+
+## A session is stored only after its first AI call works
+
+`POST /api/sessions` runs the limits, the Turnstile check and the first clarifier call, and only then writes the session. The brief lists "create the session, run the first clarifier call", but storing first would use up one of the visitor's daily sessions on every provider outage and leave an empty session to repair. Stored-after means a failed attempt costs nothing against `DAILY_PROMPTS_PER_IP`, the visitor keeps their typed idea, and a retry is just the same request again. Failed calls still count toward the per-minute limit. The same rule applies to answers: nothing is saved unless the clarifier call that follows them succeeds.
+
+## The daily limit now counts sessions, not generate calls
+
+Phase 1 counted successful `generate` calls. Phase 2's brief says starting a session counts, so the daily check reads the `sessions` table (a rolling 24 hours per `ip_hash`, index on `(ip_hash, created_at)`). The burst limit still reads `llm_calls`. The now-unused `FORGE_SESSION_PURPOSE` constant was removed and the Phase 1 limit tests were rewritten for the new source.
+
+## An in-memory database when `DATABASE_URL` is empty
+
+Mock mode, CI and the Playwright run need sessions but no Neon account, and the Phase 0 rule is that the app runs on the `.env.example` defaults. `getDb()` returns Neon when `DATABASE_URL` is set. When it is empty and the deployment is not real (`isRealDeployment`), it starts PGlite in the server process and applies the real migrations. A real deployment still refuses to start without a database. The data is lost when the server stops, which is fine for those uses. `@electric-sql/pglite` therefore moved from a dev dependency to a dependency, is listed in `serverExternalPackages` so Next.js does not bundle its WebAssembly, and is warmed in `instrumentation.ts` so the first visitor does not wait for it. To use PGlite locally while Neon is unreachable, empty `DATABASE_URL` in `.env.local`.
+
+## Session tokens, routes and the state machine
+
+The token is 32 random bytes (`pf_` plus base64url). Only its sha256 is stored, compared in constant time, and a wrong token, a missing token, someone else's session or an id that is not a UUID all return the same 404. The state machine lives in `src/lib/session/state.ts` with the exhaustive test of all 48 status and event pairs. Two routes beyond the five in the brief were needed: `POST /api/sessions/:id/edit` (the "Edit answers" button moves `choosing_target` or `ready` back to `clarifying`, which the state machine must record) and changing the tool is handled by `POST .../target` from `ready`, which goes back a step and forward again. Updates are conditional on the status and round the handler read, so two racing requests cannot both win; the loser gets a 409. `generating` and `generated` exist as statuses and have no transitions yet.
+
+## Editing answers never calls the AI again
+
+Answers to a round that already has answers, and answers to round 2, finish clarifying without a clarifier call. Editing therefore cannot trigger a surprise third round or cost an extra call, and the assumptions are rebuilt from the stored rounds each time, so nothing stale is left. The trade-off is that the understood goal is not refreshed after an edit; Phase 3 generation reads the answers directly.
+
+## Assumptions come from the questions, in the visitor's language
+
+Each round record stores the model's own assumptions and missing-info lines (already in the visitor's language). On a normal finish the assumptions are the latest round's plus one line for every question left unanswered or answered "You decide" (the question text followed by the visitor's "You decide" label). On skip they are the latest round's plus everything listed as missing. No English is injected into non-English assumptions.
+
+## Rules in code: caps, duplicates, the tool question, the canary
+
+`normalizeClarifierOutput` enforces at most 5 questions, no duplicates (compared ignoring case, spacing, punctuation and Unicode form, also against earlier rounds), no question that asks which AI tool to use, ids that are unique per round (`r1q1`), at most 6 real options plus "You decide" appended last and only once, and a free text type for a choice with fewer than two real options. The status is derived from the questions, not trusted from the model. The canary check is a schema refinement, so a leak is a validation failure and the engine retries once and then falls back, exactly like any invalid answer; the message sent back for the repair does not repeat the marker.
+
+## Gemini rejects `maxItems`, so counts live in code
+
+Testing against the real providers found that Gemini answers HTTP 400 ("too many states") for the clarifier schema when arrays have `maxItems`, which would have broken the fallback for every clarifier call. All array limits were removed from the schema sent to providers (the caps are enforced in code), and a test asserts the generated JSON schema contains no `maxItems`. Gemini's free-tier quota was exhausted by this testing, so the Gemini path was verified on a schema variant without `maxItems` but not re-run end to end on the final schema.
+
+## Answering in the script the visitor used
+
+Real Groq answered the Roman-letter idea "kuch cool banao" in Devanagari. The prompt now states the script rule with examples, and with real providers the code also checks it: Roman-only input must not get an Indian-script answer, and Indian-script input must get an answer that is mostly in that script (English technical words are fine). A mismatch is a validation failure, so the engine repairs and falls back. The check is off in mock mode, because fixtures answer a fixed set of ideas. The prompt also pins the translation of "You decide" for Hinglish, Hindi, Tamil, Telugu, Bengali and Marathi, because the model otherwise left it in English. The clarifier uses the quality Groq model (`GROQ_MODEL_QUALITY`, `openai/gpt-oss-120b`) because the fast one was not tried for multilingual fidelity.
+
+## The log write is awaited
+
+The engine used to write the `llm_calls` row without waiting. On serverless, work left running after the response can be cut off, and the burst limit reads those rows, so the engine now awaits the write (a logging failure still never fails the call). Tests prove the call does not return before the write finishes.
+
+## Turnstile
+
+The widget is invisible and runs on every new session; a one-time token cannot be reused, so each request resets and re-executes it. With no site key configured the client uses Cloudflare's invisible test key (`1x00000000000000000000BB`), which cannot happen in a real deployment because the environment check refuses to start without a real key. `.env.local` now holds that invisible test site key (it had the visible one). In mock mode (`LLM_MOCK=1`, which can never be a real deployment) the server skips the check so CI needs no access to Cloudflare. Any other mode verifies against Cloudflare, with the test secret when none is set, and fails closed.
+
+## Example chips and the first-screen font cost
+
+The brief's example chips are Hindi, Tamil, Hinglish and English, so the Devanagari and Tamil Noto fonts (about 166 KB) download on the first screen. The other six scripts download only if used. Removing the Indian-script chips would save that cost but would hide the headline feature, so they stay.
+
+## Interface choices
+
+The mic is not drawn and the Forge button is gone from the shell: Phase 5 and Phase 3. "Start over" clears the session from the browser (the server keeps it) and keeps what was typed. The idea counter turns red below 5 and above 4000 characters. Chips are real radios and checkboxes under the styling. Free text questions have no "You decide" chip; a blank answer is the same thing and the interface says so.
+
+## Request limits
+
+Idea 5 to 4000 characters, context up to 8000, answers up to 1000, request bodies up to 64 KB counted in bytes (so multi-byte scripts cannot sneak past a character count). The origin check refuses a mismatched `Origin` on every POST and allows a missing one, because a request with no `Origin` cannot come from another website and every route also needs the secret token. Route handlers that call the AI declare `maxDuration = 60`.
+
+## Not done yet
+
+Deleting old sessions automatically is in the polish phase, as the brief says. Until then sessions stay in the database.

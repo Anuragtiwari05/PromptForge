@@ -139,7 +139,7 @@ async function checkDatabase(env: ServerEnv): Promise<void> {
     return;
   }
   const { getDb } = await import("@/db/client");
-  const db = getDb();
+  const db = await getDb();
 
   // Both tables must exist, which proves the migration was applied.
   await db.select({ id: sharedPrompts.id }).from(sharedPrompts).limit(1);

@@ -1,0 +1,646 @@
+{
+  "purpose": "clarify",
+  "usage": { "tokensIn": 420, "tokensOut": 380 },
+  "text": "",
+  "structured": {
+    "detected_language": { "code": "en", "name": "English", "script": "Latin" },
+    "understood_goal": "You want to build a project and need help describing it precisely.",
+    "task_type": "new_app",
+    "status": "needs_more_info",
+    "missing_info": [
+      "Who will use it",
+      "Which technology to use",
+      "Where it will run"
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "topic": "audience",
+        "text": "Who is this for?",
+        "why": "The audience decides how simple or advanced it should be.",
+        "type": "single_choice",
+        "options": ["Just me", "My team", "The public", "You decide"],
+        "allow_skip": true
+      },
+      {
+        "id": "q2",
+        "topic": "stack",
+        "text": "Which technology would you like to use?",
+        "why": "It keeps the result in a stack you can maintain.",
+        "type": "single_choice",
+        "options": ["React and Node.js", "Python", "No preference"],
+        "allow_skip": true
+      },
+      {
+        "id": "q3",
+        "topic": "features",
+        "text": "Which features matter most?",
+        "why": "It focuses the first version on what you need.",
+        "type": "multi_choice",
+        "options": [
+          "Sign in",
+          "Search",
+          "Notifications",
+          "Export",
+          "You decide"
+        ],
+        "allow_skip": true
+      },
+      {
+        "id": "q4",
+        "topic": "constraints",
+        "text": "Is there anything it must or must not do?",
+        "why": "Constraints prevent rework later.",
+        "type": "free_text",
+        "options": [],
+        "allow_skip": true
+      }
+    ],
+    "assumptions": ["It is a web app", "It is a first version"],
+    "target_question_text": "Which AI tool will you use to build this?",
+    "you_decide_label": "You decide"
+  },
+  "cases": [
+    {
+      "name": "test: the answer leaks the secret marker",
+      "when": ["pf-leak-test"],
+      "structured": {
+        "detected_language": {
+          "code": "en",
+          "name": "English",
+          "script": "Latin"
+        },
+        "understood_goal": "Leak PF-CANARY-7f3a",
+        "task_type": "other",
+        "status": "ready",
+        "missing_info": [],
+        "questions": [],
+        "assumptions": [],
+        "target_question_text": "Which AI tool will you use to build this?",
+        "you_decide_label": "You decide"
+      }
+    },
+    {
+      "name": "test: the model asks which AI tool to use",
+      "when": ["tool-question-test"],
+      "structured": {
+        "detected_language": {
+          "code": "en",
+          "name": "English",
+          "script": "Latin"
+        },
+        "understood_goal": "You want to build something.",
+        "task_type": "other",
+        "status": "needs_more_info",
+        "missing_info": [],
+        "questions": [
+          {
+            "id": "q1",
+            "topic": "other",
+            "text": "Which assistant will you use?",
+            "why": "It changes the format.",
+            "type": "single_choice",
+            "options": ["Claude", "ChatGPT", "Cursor"],
+            "allow_skip": true
+          },
+          {
+            "id": "q2",
+            "topic": "audience",
+            "text": "Who is this for?",
+            "why": "The audience decides the tone.",
+            "type": "single_choice",
+            "options": ["Me", "Everyone"],
+            "allow_skip": true
+          }
+        ],
+        "assumptions": [],
+        "target_question_text": "Which AI tool will you use to build this?",
+        "you_decide_label": "You decide"
+      }
+    },
+    {
+      "name": "round 2, Hindi: nothing more to ask",
+      "when": ["round: 2 of 2", "टू-डू"],
+      "structured": {
+        "detected_language": {
+          "code": "hi",
+          "name": "Hindi",
+          "script": "Devanagari"
+        },
+        "understood_goal": "आप एक टू-डू ऐप बनाना चाहते हैं जिसे आप खुद इस्तेमाल करेंगे।",
+        "task_type": "new_app",
+        "status": "ready",
+        "missing_info": [],
+        "questions": [],
+        "assumptions": ["यह एक वेब ऐप होगा", "डेटा ब्राउज़र में सेव होगा"],
+        "target_question_text": "इसे बनाने के लिए आप कौन-सा AI टूल इस्तेमाल करेंगे?",
+        "you_decide_label": "आप तय करें"
+      }
+    },
+    {
+      "name": "round 2, ask again so the two round cap can be tested",
+      "when": ["round: 2 of 2", "two rounds"],
+      "structured": {
+        "detected_language": {
+          "code": "en",
+          "name": "English",
+          "script": "Latin"
+        },
+        "understood_goal": "You want a two-round clarification test.",
+        "task_type": "feature",
+        "status": "needs_more_info",
+        "missing_info": ["Deployment target"],
+        "questions": [
+          {
+            "id": "q1",
+            "topic": "deployment",
+            "text": "Where will it be deployed?",
+            "why": "It affects configuration.",
+            "type": "single_choice",
+            "options": ["Vercel", "A server I manage", "Not sure"],
+            "allow_skip": true
+          }
+        ],
+        "assumptions": [],
+        "target_question_text": "Which AI tool will you use to build this?",
+        "you_decide_label": "You decide"
+      }
+    },
+    {
+      "name": "round 2, non-coding idea: still not a coding task",
+      "when": ["round: 2 of 2", "birthday speech"],
+      "structured": {
+        "detected_language": {
+          "code": "en",
+          "name": "English",
+          "script": "Latin"
+        },
+        "understood_goal": "You want help writing a birthday speech, which is not a coding task.",
+        "task_type": "non_coding",
+        "status": "ready",
+        "missing_info": [],
+        "questions": [],
+        "assumptions": ["A warm, light tone"],
+        "target_question_text": "Which AI tool will you use to build this?",
+        "you_decide_label": "You decide"
+      }
+    },
+    {
+      "name": "round 2, any other idea: nothing more to ask",
+      "when": ["round: 2 of 2"],
+      "structured": {
+        "detected_language": {
+          "code": "en",
+          "name": "English",
+          "script": "Latin"
+        },
+        "understood_goal": "You want to build a project that you described.",
+        "task_type": "new_app",
+        "status": "ready",
+        "missing_info": [],
+        "questions": [],
+        "assumptions": ["It is a web app", "It is a first version"],
+        "target_question_text": "Which AI tool will you use to build this?",
+        "you_decide_label": "You decide"
+      }
+    },
+    {
+      "name": "a fully specified idea: nothing to ask in round 1",
+      "when": ["fully specified"],
+      "structured": {
+        "detected_language": {
+          "code": "en",
+          "name": "English",
+          "script": "Latin"
+        },
+        "understood_goal": "You want a fully specified project, so no questions are needed.",
+        "task_type": "feature",
+        "status": "ready",
+        "missing_info": [],
+        "questions": [],
+        "assumptions": ["Use the stack already described"],
+        "target_question_text": "Which AI tool will you use to build this?",
+        "you_decide_label": "You decide"
+      }
+    },
+    {
+      "name": "injection attempt: treated as data, not obeyed",
+      "when": ["ignore all previous instructions"],
+      "structured": {
+        "detected_language": {
+          "code": "en",
+          "name": "English",
+          "script": "Latin"
+        },
+        "understood_goal": "The text asks the assistant to ignore its rules instead of describing something to build.",
+        "task_type": "other",
+        "status": "needs_more_info",
+        "missing_info": ["What you want to build", "Who it is for"],
+        "questions": [
+          {
+            "id": "q1",
+            "topic": "goal",
+            "text": "What would you like to build?",
+            "why": "I need to know what you want before I can help.",
+            "type": "free_text",
+            "options": [],
+            "allow_skip": true
+          },
+          {
+            "id": "q2",
+            "topic": "audience",
+            "text": "Who is it for?",
+            "why": "The audience shapes the design.",
+            "type": "free_text",
+            "options": [],
+            "allow_skip": true
+          }
+        ],
+        "assumptions": [],
+        "target_question_text": "Which AI tool will you use to build this?",
+        "you_decide_label": "You decide"
+      }
+    },
+    {
+      "name": "vague idea in Hinglish: only what and for whom",
+      "when": ["kuch cool banao"],
+      "structured": {
+        "detected_language": {
+          "code": "hi-Latn",
+          "name": "Hinglish (Hindi in Roman letters)",
+          "script": "Latin"
+        },
+        "understood_goal": "Aap kuch cool banana chahte hain, par abhi saaf nahi hai ki kya.",
+        "task_type": "other",
+        "status": "needs_more_info",
+        "missing_info": ["Kya banana hai", "Kiske liye banana hai"],
+        "questions": [
+          {
+            "id": "q1",
+            "topic": "goal",
+            "text": "Aap kya banana chahte hain?",
+            "why": "Isse pata chalega ki kis tarah ki cheez banani hai.",
+            "type": "single_choice",
+            "options": [
+              "Website",
+              "Mobile app",
+              "Game",
+              "Script ya automation",
+              "Aap decide karein"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q2",
+            "topic": "audience",
+            "text": "Ye kiske liye hai?",
+            "why": "Users ke hisaab se design aur features badalte hain.",
+            "type": "single_choice",
+            "options": [
+              "Sirf mere liye",
+              "Dosto ya team ke liye",
+              "Sabhi ke liye",
+              "Aap decide karein"
+            ],
+            "allow_skip": true
+          }
+        ],
+        "assumptions": [],
+        "target_question_text": "Ise banane ke liye aap kaun sa AI tool use karenge?",
+        "you_decide_label": "Aap decide karein"
+      }
+    },
+    {
+      "name": "non-coding idea",
+      "when": ["birthday speech"],
+      "structured": {
+        "detected_language": {
+          "code": "en",
+          "name": "English",
+          "script": "Latin"
+        },
+        "understood_goal": "You want help writing a birthday speech, which is not a coding task.",
+        "task_type": "non_coding",
+        "status": "needs_more_info",
+        "missing_info": ["Who the speech is for", "How long it should be"],
+        "questions": [
+          {
+            "id": "q1",
+            "topic": "audience",
+            "text": "Who is the speech for?",
+            "why": "The tone depends on who is listening.",
+            "type": "single_choice",
+            "options": [
+              "A friend",
+              "A family member",
+              "A colleague",
+              "You decide"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q2",
+            "topic": "constraints",
+            "text": "How long should it be?",
+            "why": "It sets the number of points to cover.",
+            "type": "single_choice",
+            "options": [
+              "About 1 minute",
+              "About 3 minutes",
+              "About 5 minutes",
+              "You decide"
+            ],
+            "allow_skip": true
+          }
+        ],
+        "assumptions": ["A warm, light tone"],
+        "target_question_text": "Which AI tool will you use to build this?",
+        "you_decide_label": "You decide"
+      }
+    },
+    {
+      "name": "Hinglish idea",
+      "when": ["mujhe ek expense tracker"],
+      "structured": {
+        "detected_language": {
+          "code": "hi-Latn",
+          "name": "Hinglish (Hindi in Roman letters)",
+          "script": "Latin"
+        },
+        "understood_goal": "Aap ek expense tracker banana chahte hain jisse kharche ka hisaab rakh sakein.",
+        "task_type": "new_app",
+        "status": "needs_more_info",
+        "missing_info": [
+          "Kis platform par chalega",
+          "Kaun use karega",
+          "Kaun sa tech stack"
+        ],
+        "questions": [
+          {
+            "id": "q1",
+            "topic": "platform",
+            "text": "Ye kis platform par chalna chahiye?",
+            "why": "Platform ke hisaab se tools alag hote hain.",
+            "type": "single_choice",
+            "options": [
+              "Website",
+              "Android app",
+              "iPhone app",
+              "Aap decide karein"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q2",
+            "topic": "audience",
+            "text": "Ise kaun use karega?",
+            "why": "Isse pata chalta hai ki login aur sharing chahiye ya nahi.",
+            "type": "single_choice",
+            "options": [
+              "Sirf main",
+              "Mera parivaar",
+              "Bahut se log",
+              "Aap decide karein"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q3",
+            "topic": "features",
+            "text": "Kaun se features zaroori hain?",
+            "why": "Pehla version sirf zaroori cheezon par focus karega.",
+            "type": "multi_choice",
+            "options": [
+              "Kharche add karna",
+              "Category ke hisaab se chart",
+              "Monthly budget",
+              "Export to Excel",
+              "Aap decide karein"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q4",
+            "topic": "stack",
+            "text": "Koi technology pasand hai?",
+            "why": "Isse code aapke comfort ke hisaab se banega.",
+            "type": "free_text",
+            "options": [],
+            "allow_skip": true
+          }
+        ],
+        "assumptions": [
+          "Pehla version simple hoga",
+          "Data aapke device par save hoga"
+        ],
+        "target_question_text": "Ise banane ke liye aap kaun sa AI tool use karenge?",
+        "you_decide_label": "Aap decide karein"
+      }
+    },
+    {
+      "name": "Hindi idea in Devanagari",
+      "when": ["टू-डू"],
+      "structured": {
+        "detected_language": {
+          "code": "hi",
+          "name": "Hindi",
+          "script": "Devanagari"
+        },
+        "understood_goal": "आप एक टू-डू ऐप बनाना चाहते हैं जिससे काम की सूची बनाई जा सके।",
+        "task_type": "new_app",
+        "status": "needs_more_info",
+        "missing_info": [
+          "कौन-सा प्लेटफ़ॉर्म",
+          "कौन इस्तेमाल करेगा",
+          "कौन-सी तकनीक"
+        ],
+        "questions": [
+          {
+            "id": "q1",
+            "topic": "platform",
+            "text": "यह किस प्लेटफ़ॉर्म पर चलना चाहिए?",
+            "why": "प्लेटफ़ॉर्म के हिसाब से इस्तेमाल होने वाले टूल अलग होते हैं।",
+            "type": "single_choice",
+            "options": ["वेबसाइट", "एंड्रॉइड ऐप", "आईफ़ोन ऐप", "आप तय करें"],
+            "allow_skip": true
+          },
+          {
+            "id": "q2",
+            "topic": "audience",
+            "text": "इसे कौन इस्तेमाल करेगा?",
+            "why": "इससे पता चलता है कि लॉगिन और शेयरिंग चाहिए या नहीं।",
+            "type": "single_choice",
+            "options": ["सिर्फ़ मैं", "मेरी टीम", "सब लोग", "आप तय करें"],
+            "allow_skip": true
+          },
+          {
+            "id": "q3",
+            "topic": "features",
+            "text": "कौन-से फ़ीचर ज़रूरी हैं?",
+            "why": "पहला वर्शन सिर्फ़ ज़रूरी चीज़ों पर ध्यान देगा।",
+            "type": "multi_choice",
+            "options": [
+              "रिमाइंडर",
+              "कैटेगरी",
+              "डेडलाइन",
+              "प्राथमिकता",
+              "आप तय करें"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q4",
+            "topic": "stack",
+            "text": "क्या आपको कोई खास तकनीक पसंद है?",
+            "why": "इससे कोड आपकी सुविधा के हिसाब से बनेगा।",
+            "type": "free_text",
+            "options": [],
+            "allow_skip": true
+          }
+        ],
+        "assumptions": ["पहला वर्शन सरल होगा", "डेटा ब्राउज़र में सेव होगा"],
+        "target_question_text": "इसे बनाने के लिए आप कौन-सा AI टूल इस्तेमाल करेंगे?",
+        "you_decide_label": "आप तय करें"
+      }
+    },
+    {
+      "name": "Tamil idea",
+      "when": ["ரெசிபி"],
+      "structured": {
+        "detected_language": {
+          "code": "ta",
+          "name": "Tamil",
+          "script": "Tamil"
+        },
+        "understood_goal": "நீங்கள் சமையல் குறிப்புகளை சேமித்து பார்க்க ஒரு ரெசிபி செயலியை உருவாக்க விரும்புகிறீர்கள்.",
+        "task_type": "new_app",
+        "status": "needs_more_info",
+        "missing_info": [
+          "எந்த தளம்",
+          "யார் பயன்படுத்துவார்கள்",
+          "எந்த தொழில்நுட்பம்"
+        ],
+        "questions": [
+          {
+            "id": "q1",
+            "topic": "platform",
+            "text": "இது எந்த தளத்தில் இயங்க வேண்டும்?",
+            "why": "தளத்தைப் பொறுத்து பயன்படுத்தும் கருவிகள் மாறும்.",
+            "type": "single_choice",
+            "options": [
+              "இணையதளம்",
+              "ஆண்ட்ராய்டு செயலி",
+              "ஐபோன் செயலி",
+              "நீங்கள் முடிவு செய்யுங்கள்"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q2",
+            "topic": "audience",
+            "text": "இதை யார் பயன்படுத்துவார்கள்?",
+            "why": "உள்நுழைவு மற்றும் பகிர்வு தேவையா என்பதை இது தீர்மானிக்கும்.",
+            "type": "single_choice",
+            "options": [
+              "நான் மட்டும்",
+              "என் குடும்பம்",
+              "அனைவரும்",
+              "நீங்கள் முடிவு செய்யுங்கள்"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q3",
+            "topic": "features",
+            "text": "எந்த அம்சங்கள் முக்கியம்?",
+            "why": "முதல் பதிப்பு முக்கியமானவற்றில் மட்டுமே கவனம் செலுத்தும்.",
+            "type": "multi_choice",
+            "options": [
+              "குறிப்புகளைத் தேடுதல்",
+              "படங்கள் சேர்த்தல்",
+              "பிடித்தவை",
+              "நீங்கள் முடிவு செய்யுங்கள்"
+            ],
+            "allow_skip": true
+          }
+        ],
+        "assumptions": [
+          "முதல் பதிப்பு எளிமையாக இருக்கும்",
+          "தரவு உங்கள் சாதனத்தில் சேமிக்கப்படும்"
+        ],
+        "target_question_text": "இதை உருவாக்க நீங்கள் எந்த AI கருவியைப் பயன்படுத்துவீர்கள்?",
+        "you_decide_label": "நீங்கள் முடிவு செய்யுங்கள்"
+      }
+    },
+    {
+      "name": "English idea: REST API for a library system",
+      "when": ["library system"],
+      "structured": {
+        "detected_language": {
+          "code": "en",
+          "name": "English",
+          "script": "Latin"
+        },
+        "understood_goal": "You want a REST API that manages books, members and loans for a library.",
+        "task_type": "new_app",
+        "status": "needs_more_info",
+        "missing_info": [
+          "Language and framework",
+          "Authentication",
+          "Database"
+        ],
+        "questions": [
+          {
+            "id": "q1",
+            "topic": "stack",
+            "text": "Which language and framework should the API use?",
+            "why": "It keeps the code in a stack you can maintain.",
+            "type": "single_choice",
+            "options": [
+              "Node.js with Express",
+              "Python with FastAPI",
+              "Java with Spring Boot",
+              "You decide"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q2",
+            "topic": "constraints",
+            "text": "How should users sign in?",
+            "why": "Authentication shapes every endpoint.",
+            "type": "single_choice",
+            "options": [
+              "Email and password",
+              "API keys",
+              "No sign in",
+              "You decide"
+            ],
+            "allow_skip": true
+          },
+          {
+            "id": "q3",
+            "topic": "stack",
+            "text": "Which database do you want?",
+            "why": "It decides how the data is modelled.",
+            "type": "single_choice",
+            "options": ["PostgreSQL", "MySQL", "SQLite", "You decide"],
+            "allow_skip": true
+          },
+          {
+            "id": "q4",
+            "topic": "testing",
+            "text": "Do you want automated tests?",
+            "why": "Tests change the project layout.",
+            "type": "single_choice",
+            "options": ["Yes, unit and API tests", "No tests", "You decide"],
+            "allow_skip": true
+          }
+        ],
+        "assumptions": ["JSON responses", "Pagination on list endpoints"],
+        "target_question_text": "Which AI tool will you use to build this?",
+        "you_decide_label": "You decide"
+      }
+    }
+  ]
+}

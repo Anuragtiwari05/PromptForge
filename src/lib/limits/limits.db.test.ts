@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
 import * as schema from "@/db/schema";
-import { llmCalls, sharedPrompts } from "@/db/schema";
+import { llmCalls, sessions, sharedPrompts } from "@/db/schema";
 import { parseServerEnv } from "@/env";
 import { insertLlmCall } from "@/lib/llm/call-log";
 import { guardRequest } from "@/lib/limits/guard";
@@ -41,20 +41,17 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await db.delete(llmCalls);
+  await db.delete(sessions);
 });
 
 async function addCalls(
   ipHash: string,
-  rows: Array<{
-    purpose?: string;
-    status?: string;
-    at: Date;
-  }>,
+  rows: Array<{ purpose?: string; status?: string; at: Date }>,
 ) {
   await db.insert(llmCalls).values(
     rows.map((row) => ({
       ipHash,
-      purpose: row.purpose ?? "generate",
+      purpose: row.purpose ?? "clarify",
       provider: "groq",
       model: "test",
       latencyMs: 10,
@@ -64,9 +61,21 @@ async function addCalls(
   );
 }
 
+async function addSessions(ipHash: string, times: Date[]) {
+  await db.insert(sessions).values(
+    times.map((at) => ({
+      tokenHash: "x",
+      ipHash,
+      originalInput: "an idea",
+      createdAt: at,
+    })),
+  );
+}
+
 describe("migrations", () => {
-  it("creates both tables", async () => {
+  it("creates all three tables", async () => {
     expect((await db.select({ n: count() }).from(llmCalls))[0].n).toBe(0);
+    expect((await db.select({ n: count() }).from(sessions))[0].n).toBe(0);
     expect((await db.select({ n: count() }).from(sharedPrompts))[0].n).toBe(0);
   });
 
@@ -87,25 +96,41 @@ describe("migrations", () => {
     expect(saved.pet).toEqual(row.pet);
     await db.delete(sharedPrompts);
   });
+
+  it("stores a session with sensible defaults", async () => {
+    const [row] = await db
+      .insert(sessions)
+      .values({ tokenHash: "h", ipHash: "i", originalInput: "idea" })
+      .returning();
+    expect(row).toMatchObject({
+      status: "collecting",
+      clarifyRound: 0,
+      messages: [],
+      assumptions: [],
+      contextText: null,
+      target: null,
+    });
+    expect(row.createdAt).toBeInstanceOf(Date);
+  });
 });
 
-describe("daily limit", () => {
+describe("daily limit (sessions started)", () => {
   const ip = "ip-a";
-  const forge = { startsForgeSession: true, now };
+  const start = { startsSession: true, now };
 
   it("allows a visitor with no history", async () => {
-    expect(await checkLimits(db, ip, config, forge)).toEqual({ allowed: true });
+    expect(await checkLimits(db, ip, config, start)).toEqual({ allowed: true });
   });
 
-  it("allows up to the limit and blocks the next forge session", async () => {
-    await addCalls(
+  it("allows up to the limit and blocks the next session", async () => {
+    await addSessions(
       ip,
-      Array.from({ length: 4 }, (_, i) => ({ at: ago(1000 * (i + 1)) })),
+      Array.from({ length: 4 }, (_, i) => ago(1000 * (i + 1))),
     );
-    expect(await checkLimits(db, ip, config, forge)).toEqual({ allowed: true });
+    expect(await checkLimits(db, ip, config, start)).toEqual({ allowed: true });
 
-    await addCalls(ip, [{ at: ago(500) }]);
-    const decision = await checkLimits(db, ip, config, forge);
+    await addSessions(ip, [ago(500)]);
+    const decision = await checkLimits(db, ip, config, start);
     expect(decision.allowed).toBe(false);
     if (decision.allowed) return;
     expect(decision.reason).toBe("daily");
@@ -115,15 +140,14 @@ describe("daily limit", () => {
   });
 
   it("tells the visitor exactly when the oldest session leaves the window", async () => {
-    await addCalls(ip, [
-      { at: ago(DAY_MS - 2 * 3600 * 1000) }, // leaves in 2 hours
-      { at: ago(3000) },
-      { at: ago(2000) },
-      { at: ago(1000) },
-      { at: ago(500) },
+    await addSessions(ip, [
+      ago(DAY_MS - 2 * 3600 * 1000), // leaves in 2 hours
+      ago(3000),
+      ago(2000),
+      ago(1000),
+      ago(500),
     ]);
-    const decision = await checkLimits(db, ip, config, forge);
-    expect(decision).toMatchObject({
+    expect(await checkLimits(db, ip, config, start)).toMatchObject({
       allowed: false,
       reason: "daily",
       retryAfterSeconds: 2 * 3600,
@@ -131,69 +155,52 @@ describe("daily limit", () => {
   });
 
   it("ignores sessions older than 24 hours", async () => {
+    await addSessions(
+      ip,
+      Array.from({ length: 6 }, (_, i) => ago(DAY_MS + 60_000 + i * 1000)),
+    );
+    expect(await checkLimits(db, ip, config, start)).toEqual({ allowed: true });
+  });
+
+  it("does not look at AI calls: only sessions count", async () => {
     await addCalls(
       ip,
       Array.from({ length: 6 }, (_, i) => ({
-        at: ago(DAY_MS + 60_000 + i * 1000),
+        purpose: "generate",
+        at: ago(1000 * (i + 1) + 5 * MINUTE_MS),
       })),
     );
-    expect(await checkLimits(db, ip, config, forge)).toEqual({ allowed: true });
+    expect(await checkLimits(db, ip, config, start)).toEqual({ allowed: true });
   });
 
-  it("does not count failed sessions, so an outage costs nobody their day", async () => {
-    await addCalls(
+  it("does not apply to calls that do not start a session", async () => {
+    await addSessions(
       ip,
-      Array.from({ length: 6 }, (_, i) => ({
-        status: "error",
-        at: ago(1000 * (i + 1)),
-      })),
-    );
-    expect(await checkLimits(db, ip, config, forge)).toEqual({ allowed: true });
-  });
-
-  it("only counts generate calls toward the daily limit", async () => {
-    await addCalls(
-      ip,
-      [
-        "clarify",
-        "judge",
-        "refine",
-        "connection_check",
-        "clarify",
-        "judge",
-      ].map((purpose, i) => ({ purpose, at: ago(10_000 + i * 1000) })),
-    );
-    expect(await checkLimits(db, ip, config, forge)).toEqual({ allowed: true });
-  });
-
-  it("does not apply to calls that do not start a forge session", async () => {
-    await addCalls(
-      ip,
-      Array.from({ length: 5 }, (_, i) => ({ at: ago(1000 * (i + 1)) })),
+      Array.from({ length: 5 }, (_, i) => ago(1000 * (i + 1))),
     );
     expect(
-      await checkLimits(db, ip, config, { startsForgeSession: false, now }),
+      await checkLimits(db, ip, config, { startsSession: false, now }),
     ).toEqual({ allowed: true });
   });
 
   it("keeps each visitor's count separate", async () => {
-    await addCalls(
+    await addSessions(
       ip,
-      Array.from({ length: 5 }, (_, i) => ({ at: ago(1000 * (i + 1)) })),
+      Array.from({ length: 5 }, (_, i) => ago(1000 * (i + 1))),
     );
-    expect((await checkLimits(db, ip, config, forge)).allowed).toBe(false);
-    expect((await checkLimits(db, "someone-else", config, forge)).allowed).toBe(
+    expect((await checkLimits(db, ip, config, start)).allowed).toBe(false);
+    expect((await checkLimits(db, "someone-else", config, start)).allowed).toBe(
       true,
     );
   });
 
   it("honours a different DAILY_PROMPTS_PER_IP", async () => {
-    await addCalls(ip, [{ at: ago(1000) }, { at: ago(2000) }]);
+    await addSessions(ip, [ago(1000), ago(2000)]);
     const decision = await checkLimits(
       db,
       ip,
       { ...config, dailyPrompts: 2 },
-      forge,
+      start,
     );
     expect(decision.allowed).toBe(false);
     expect(!decision.allowed && decision.message).toContain(
@@ -204,15 +211,12 @@ describe("daily limit", () => {
 
 describe("burst limit", () => {
   const ip = "ip-b";
-  const call = { startsForgeSession: false, now };
+  const call = { startsSession: false, now };
 
   it("blocks the call after LLM_CALLS_PER_MINUTE calls in a minute", async () => {
     await addCalls(
       ip,
-      Array.from({ length: 10 }, (_, i) => ({
-        purpose: "clarify",
-        at: ago(5000 + i * 1000),
-      })),
+      Array.from({ length: 10 }, (_, i) => ({ at: ago(5000 + i * 1000) })),
     );
     const decision = await checkLimits(db, ip, config, call);
     expect(decision.allowed).toBe(false);
@@ -228,10 +232,7 @@ describe("burst limit", () => {
   it("allows 9 calls in a minute", async () => {
     await addCalls(
       ip,
-      Array.from({ length: 9 }, (_, i) => ({
-        purpose: "clarify",
-        at: ago(1000 * (i + 1)),
-      })),
+      Array.from({ length: 9 }, (_, i) => ({ at: ago(1000 * (i + 1)) })),
     );
     expect((await checkLimits(db, ip, config, call)).allowed).toBe(true);
   });
@@ -240,7 +241,6 @@ describe("burst limit", () => {
     await addCalls(
       ip,
       Array.from({ length: 10 }, (_, i) => ({
-        purpose: "clarify",
         status: "error",
         at: ago(1000 * (i + 1)),
       })),
@@ -252,23 +252,19 @@ describe("burst limit", () => {
     await addCalls(
       ip,
       Array.from({ length: 12 }, (_, i) => ({
-        purpose: "clarify",
         at: ago(MINUTE_MS + 1000 + i * 100),
       })),
     );
     expect((await checkLimits(db, ip, config, call)).allowed).toBe(true);
   });
 
-  it("is checked on forge sessions too, after the daily limit", async () => {
+  it("is checked on new sessions too, after the daily limit", async () => {
     await addCalls(
       ip,
-      Array.from({ length: 10 }, (_, i) => ({
-        purpose: "clarify",
-        at: ago(1000 * (i + 1)),
-      })),
+      Array.from({ length: 10 }, (_, i) => ({ at: ago(1000 * (i + 1)) })),
     );
     const decision = await checkLimits(db, ip, config, {
-      startsForgeSession: true,
+      startsSession: true,
       now,
     });
     expect(!decision.allowed && decision.reason).toBe("burst");
@@ -305,7 +301,6 @@ describe("insertLlmCall", () => {
       errorCode: null,
       usedFallback: true,
     });
-    expect(row.createdAt).toBeInstanceOf(Date);
     expect(Object.keys(row).sort()).toEqual(
       [
         "createdAt",
@@ -342,22 +337,22 @@ describe("guardRequest", () => {
     const result = await guardRequest(
       request,
       { db, env },
-      { startsForgeSession: true },
+      { startsSession: true },
     );
-    expect(result).toEqual({ ok: true, ipHash });
+    expect(result).toEqual({ ok: true, ipHash, ip: "198.51.100.9" });
     expect(ipHash).not.toContain("198");
   });
 
   it("answers 429 with Retry-After and a plain message over the limit", async () => {
-    await addCalls(ipHash, [
-      { at: new Date(Date.now() - 60_000) },
-      { at: new Date(Date.now() - 30_000) },
+    await addSessions(ipHash, [
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() - 30_000),
     ]);
 
     const result = await guardRequest(
       request,
       { db, env },
-      { startsForgeSession: true },
+      { startsSession: true },
     );
 
     expect(result.ok).toBe(false);
@@ -367,15 +362,18 @@ describe("guardRequest", () => {
     expect(retryAfter).toBeGreaterThan(0);
     expect(retryAfter).toBeLessThanOrEqual(DAY_MS / 1000);
     const body = await result.response.json();
-    expect(body).toMatchObject({ error: "rate_limited", reason: "daily" });
-    expect(body.message).toMatch(
+    expect(body.error).toMatchObject({
+      code: "rate_limited",
+      reason: "daily",
+      retryAfterSeconds: retryAfter,
+    });
+    expect(body.error.message).toMatch(
       /^You've used today's 2 prompts\. Come back in /,
     );
-    expect(body.retryAfterSeconds).toBe(retryAfter);
   });
 
   it("stores only the hash, never the raw IP", async () => {
-    await guardRequest(request, { db, env }, { startsForgeSession: false });
+    await guardRequest(request, { db, env }, { startsSession: false });
     await insertLlmCall(db, {
       ipHash,
       purpose: "clarify",
@@ -392,10 +390,24 @@ describe("guardRequest", () => {
     expect(JSON.stringify(rows)).not.toContain("198.51.100.9");
   });
 
-  it("refuses to run without IP_HASH_SALT", async () => {
+  it("uses a development salt when none is set outside a real deployment", async () => {
     const noSalt = parseServerEnv({ NODE_ENV: "development", LLM_MOCK: "1" });
+    const result = await guardRequest(
+      request,
+      { db, env: noSalt },
+      { startsSession: false },
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  it("refuses to run without IP_HASH_SALT in a real deployment", async () => {
+    const mock = parseServerEnv({ NODE_ENV: "development", LLM_MOCK: "1" });
     await expect(
-      guardRequest(request, { db, env: noSalt }, { startsForgeSession: false }),
+      guardRequest(
+        request,
+        { db, env: { ...mock, NODE_ENV: "production", LLM_MOCK: false } },
+        { startsSession: false },
+      ),
     ).rejects.toThrow("IP_HASH_SALT");
   });
 });

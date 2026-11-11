@@ -3,6 +3,7 @@ import { parseServerEnv } from "@/env";
 import {
   resolveTurnstileSecret,
   TURNSTILE_TEST_SECRET,
+  verifyRequestTurnstile,
   verifyTurnstile,
 } from "@/lib/turnstile";
 
@@ -127,5 +128,61 @@ describe("resolveTurnstileSecret", () => {
         LLM_MOCK: false,
       }),
     ).toThrow("TURNSTILE_SECRET_KEY");
+  });
+});
+
+describe("verifyRequestTurnstile", () => {
+  it("skips the check in mock mode, so CI needs no Cloudflare access", async () => {
+    const env = parseServerEnv({ NODE_ENV: "development", LLM_MOCK: "1" });
+    const fetchImpl = vi.fn();
+    const result = await verifyRequestTurnstile(
+      env,
+      undefined,
+      "198.51.100.1",
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(result).toEqual({ success: true, errorCodes: [] });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("verifies for real outside mock mode, with the configured secret", async () => {
+    const env = parseServerEnv({
+      NODE_ENV: "development",
+      LLM_MOCK: "0",
+      GROQ_API_KEY: "g",
+      GROQ_MODEL_FAST: "m",
+      GROQ_MODEL_QUALITY: "m",
+      GEMINI_API_KEY: "g",
+      GEMINI_MODEL: "m",
+      GEMINI_MODEL_JUDGE: "m",
+      TURNSTILE_SECRET_KEY: "real-secret",
+    });
+    const fetchImpl = vi.fn(async () => json({ success: true }));
+    const result = await verifyRequestTurnstile(
+      env,
+      "token",
+      "198.51.100.1",
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(result.success).toBe(true);
+    const init = (
+      fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    )[1];
+    expect((init.body as URLSearchParams).get("secret")).toBe("real-secret");
+  });
+
+  it("fails when a real check is missing its token", async () => {
+    const env = parseServerEnv({
+      NODE_ENV: "development",
+      LLM_MOCK: "0",
+      GROQ_API_KEY: "g",
+      GROQ_MODEL_FAST: "m",
+      GROQ_MODEL_QUALITY: "m",
+      GEMINI_API_KEY: "g",
+      GEMINI_MODEL: "m",
+      GEMINI_MODEL_JUDGE: "m",
+    });
+    const result = await verifyRequestTurnstile(env, undefined, "198.51.100.1");
+    expect(result.success).toBe(false);
   });
 });

@@ -1,18 +1,17 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import { llmCalls } from "@/db/schema";
-import { FORGE_SESSION_PURPOSE } from "@/lib/llm/types";
+import { llmCalls, sessions } from "@/db/schema";
 
 /**
- * Per-IP limits, counted from llm_calls so they work on serverless with no
+ * Per-IP limits, counted from the database so they work on serverless with no
  * extra store.
  *
- *  - Daily: DAILY_PROMPTS_PER_IP forge sessions in a rolling 24 hours. Only
- *    successful "generate" calls count, so a provider outage does not use up
- *    anyone's day.
- *  - Burst: LLM_CALLS_PER_MINUTE AI calls in a rolling minute. Every call
- *    counts, successful or not, because a failed call still costs provider
- *    capacity.
+ *  - Daily: DAILY_PROMPTS_PER_IP sessions started in a rolling 24 hours,
+ *    counted from the sessions table. A session is only stored once its first
+ *    AI call succeeded, so a provider outage does not use up anyone's day.
+ *  - Burst: LLM_CALLS_PER_MINUTE AI calls in a rolling minute, counted from
+ *    llm_calls. Every call counts, successful or not, because a failed call
+ *    still costs provider capacity.
  *
  * Checking and recording are separate steps, so a burst of simultaneous
  * requests can slightly overshoot a limit. That is acceptable for abuse
@@ -72,30 +71,28 @@ export function burstMessage(seconds: number): string {
 
 /**
  * Check both limits for one hashed IP.
- * `startsForgeSession` says whether this call begins a new forge session,
- * which is the only kind of call the daily limit applies to.
+ * `startsSession` says whether this call begins a new session, which is the
+ * only kind of call the daily limit applies to.
  */
 export async function checkLimits(
   db: Database,
   ipHash: string,
   config: LimitConfig,
-  options: { startsForgeSession: boolean; now?: Date },
+  options: { startsSession: boolean; now?: Date },
 ): Promise<LimitDecision> {
   const now = options.now ?? new Date();
 
-  if (options.startsForgeSession) {
+  if (options.startsSession) {
     const rows = await db
-      .select({ createdAt: llmCalls.createdAt })
-      .from(llmCalls)
+      .select({ createdAt: sessions.createdAt })
+      .from(sessions)
       .where(
         and(
-          eq(llmCalls.ipHash, ipHash),
-          eq(llmCalls.purpose, FORGE_SESSION_PURPOSE),
-          eq(llmCalls.status, "ok"),
-          gt(llmCalls.createdAt, new Date(now.getTime() - DAY_MS)),
+          eq(sessions.ipHash, ipHash),
+          gt(sessions.createdAt, new Date(now.getTime() - DAY_MS)),
         ),
       )
-      .orderBy(asc(llmCalls.createdAt));
+      .orderBy(asc(sessions.createdAt));
     const wait = secondsUntilAllowed(
       rows.map((row) => row.createdAt),
       config.dailyPrompts,

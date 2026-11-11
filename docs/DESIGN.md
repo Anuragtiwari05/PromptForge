@@ -133,3 +133,24 @@ In `pnpm dev` only, a "Development only" strip under the console has a "Preview 
 ## Copy
 
 Plain words and active verbs, in sentence case. The primary button says "Forge prompt". Never use words like "unleash", "magic" or "AI-powered". Error messages say what went wrong and how to fix it.
+
+## The describe and clarify flow
+
+Four steps inside the forge panel, each with a focusable heading (`h2`) so focus can follow the step: **Describe your idea**, **A few questions**, the tool question (its heading is the question in the visitor's own language) and **Here's what PromptForge understood**. The PET track stays at rest until generation arrives.
+
+| Element           | Behaviour                                                                                                                                                                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Console           | Geist Mono textarea, live `n / 4000` counter, example chips that fill it, a collapsed context panel with hint chips. No mic until Phase 5.                                                                                                                                                                           |
+| Thinking          | "Reading your idea" (or "Reading your answers") and a thin line sweeping across the top of the console (`ConsoleSweep`). No spinner. Reduced motion: a still line.                                                                                                                                                   |
+| Question cards    | Cards reveal one after another, 60 ms apart. Each has the question, a one-line why and the answers. A round progress line sits under the heading ("Round 1 of 2").                                                                                                                                                   |
+| Option chips      | Real radio buttons and checkboxes under the styling, so Tab, Space and arrow keys work. They press down (scale 0.94, `PRESS.chip`). A multi-choice chip shows a check mark when on. "You decide" is always the last chip. Free text questions get a small textarea and say leaving it blank lets PromptForge decide. |
+| Tool cards        | Six radio cards in a grid (one column on phones), each with the tool name and a one-line description. The selected card has an ink border and a filled check.                                                                                                                                                        |
+| Step change       | The old step slides out and the new one slides in (`stepSlide`, 32 px, 250 ms) with a crossfade. Back steps slide the other way. Focus moves to the new heading. Reduced motion: no travel.                                                                                                                          |
+| Errors            | A bordered notice with an icon, the message and, when retrying can help, a "Try again" button. A daily limit has no retry button. Typed input and chosen options are never cleared.                                                                                                                                  |
+| Non-coding notice | A calm neutral note: "PromptForge works best for coding tasks. You can still continue."                                                                                                                                                                                                                              |
+
+Language handling in the UI: question text, answers, the understood goal and assumptions carry `lang` set to the detected language, so the browser picks the right glyphs and screen readers the right voice. Interface text stays English.
+
+### Indian-script fonts
+
+Geist has no Indian-script glyphs. Eight Noto Sans families (Devanagari, Tamil, Telugu, Bengali, Gujarati, Kannada, Malayalam, Gurmukhi) follow Geist in `--font-sans` and `--font-mono`. They load through `next/font/google` with `preload: false`, split by Unicode range, so a browser downloads a script's file only when text in that script is on screen. The example chips show Hindi and Tamil, so those two (about 166 KB together) load on the first screen; the other six do not download unless a visitor uses that script. `next/font` also registers a local-only "Fallback" alias for each family, which downloads nothing.

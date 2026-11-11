@@ -2,7 +2,7 @@
 
 Describe a rough idea in English or any Indian language and get a precise prompt for the AI tool you use. Every prompt is built on the PET framework: Persona, Environment, Task.
 
-**Status: Phase 1.** The app shell, the monochrome design system, the AI layer (Groq with a Gemini fallback), the database schema and the abuse limits are in place. Prompt generation itself is not built yet. See [`docs/PROJECT.md`](docs/PROJECT.md) for the full brief.
+**Status: Phase 2.** Describe your idea in any language, answer PromptForge's questions (asked in your language, at most 2 rounds), pick your AI tool and see a summary. Prompt generation itself is not built yet. See [`docs/PROJECT.md`](docs/PROJECT.md) for the full brief.
 
 ## Requirements
 
@@ -39,20 +39,21 @@ Check what is configured at any time with <http://localhost:3000/api/health>. It
 
 ## Scripts
 
-| Script             | What it does                                                  |
-| ------------------ | ------------------------------------------------------------- |
-| `pnpm dev`         | Start the dev server                                          |
-| `pnpm build`       | Production build                                              |
-| `pnpm start`       | Serve the production build                                    |
-| `pnpm lint`        | ESLint                                                        |
-| `pnpm typecheck`   | Generate Next.js route types, then `tsc --noEmit`             |
-| `pnpm test`        | Unit and integration tests (Vitest)                           |
-| `pnpm test:e2e`    | Playwright smoke tests against a production build             |
-| `pnpm format`      | Format with Prettier (`format:check` only checks)             |
-| `pnpm llm:check`   | Real calls to Groq and Gemini, the fallback, and the database |
-| `pnpm db:generate` | Create a migration from `src/db/schema.ts`                    |
-| `pnpm db:migrate`  | Apply migrations to the database in `DATABASE_URL`            |
-| `pnpm db:studio`   | Browse the database in Drizzle Studio                         |
+| Script                      | What it does                                                  |
+| --------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                  | Start the dev server                                          |
+| `pnpm build`                | Production build                                              |
+| `pnpm start`                | Serve the production build                                    |
+| `pnpm lint`                 | ESLint                                                        |
+| `pnpm typecheck`            | Generate Next.js route types, then `tsc --noEmit`             |
+| `pnpm test`                 | Unit and integration tests (Vitest)                           |
+| `pnpm test:e2e`             | Playwright smoke tests against a production build             |
+| `pnpm format`               | Format with Prettier (`format:check` only checks)             |
+| `pnpm llm:check`            | Real calls to Groq and Gemini, the fallback, and the database |
+| `pnpm clarify:try "<idea>"` | Run the real clarifier on one idea and print the questions    |
+| `pnpm db:generate`          | Create a migration from `src/db/schema.ts`                    |
+| `pnpm db:migrate`           | Apply migrations to the database in `DATABASE_URL`            |
+| `pnpm db:studio`            | Browse the database in Drizzle Studio                         |
 
 The first time you run the end-to-end tests, install the browser with `pnpm exec playwright install chromium`.
 
@@ -62,6 +63,29 @@ The first time you run the end-to-end tests, install the browser with `pnpm exec
 - **Database** (`src/db`): Drizzle on Neon Postgres. Two tables, `llm_calls` (one row per AI call, never any prompt content) and `shared_prompts`. Migrations live in `drizzle/`.
 - **Limits** (`src/lib/limits`): `DAILY_PROMPTS_PER_IP` forge sessions per IP per rolling day and `LLM_CALLS_PER_MINUTE` AI calls per IP per minute, counted from `llm_calls`. IPs are stored only as a salted sha256 hash. Over the limit gives HTTP 429 with a `Retry-After` header.
 - **Turnstile** (`src/lib/turnstile.ts`): server-side verification, using Cloudflare's test secret in development.
+
+### The flow
+
+1. **Describe.** Type an idea in any language, optionally paste context (a `package.json`, a folder tree, an error message).
+2. **Clarify.** PromptForge asks every missing question in one batch, in your language and script, at most 5 questions and 2 rounds. "Skip questions" jumps ahead and turns the gaps into assumptions.
+3. **Choose your AI.** Claude, ChatGPT, Claude Code, Cursor, GitHub Copilot or Generic.
+4. **Ready.** A summary of what was understood, your answers and the assumptions. Generation arrives in Phase 3.
+
+Each run is a session with no login. The browser keeps the session id and a secret token in `localStorage`, so a refresh resumes where you were. The server stores only a hash of the token. Routes are under `/api/sessions` and are documented in `src/lib/api/sessions.ts`.
+
+In `pnpm dev`, a "Development only" strip under the panel plays the forging animation. It is not in production builds.
+
+With `DATABASE_URL` empty the app keeps sessions in a temporary in-memory database, so mock mode needs no account. Set it to your Neon string (and run `pnpm db:migrate`) to keep sessions.
+
+### Try the clarifier from the terminal
+
+```bash
+pnpm clarify:try "mujhe ek expense tracker banana hai"
+pnpm clarify:try "मुझे एक टू-डू ऐप बनाना है"
+pnpm clarify:try "எனக்கு ஒரு ரெசிபி ஆப் வேண்டும்" --json
+```
+
+It makes real calls with your Groq key (and Gemini as the fallback), prints the detected language, the questions and the assumptions, and touches no database. On Windows, run `chcp 65001` first if Indian scripts look garbled in your terminal.
 
 ### Check your connections
 
