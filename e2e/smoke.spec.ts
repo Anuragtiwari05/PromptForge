@@ -41,8 +41,8 @@ test("the page loads on the describe step with no console errors", async ({
   await expect(page.getByLabel("Your idea")).toBeEditable();
   await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
 
-  // The mic and the Forge button are not drawn yet.
-  await expect(page.getByRole("button", { name: /voice|mic/i })).toHaveCount(0);
+  // The mic is offered (this browser has speech recognition); the Forge button is not drawn yet.
+  await expect(page.getByRole("button", { name: "Voice" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Forge prompt" })).toHaveCount(
     0,
   );

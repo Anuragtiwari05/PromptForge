@@ -6,6 +6,7 @@ import { useId, useRef, useState } from "react";
 import { ConsoleSweep } from "@/components/flow/console-sweep";
 import { ErrorNotice, type UiError } from "@/components/flow/error-notice";
 import { StepHeading } from "@/components/flow/step-heading";
+import { VoiceControls } from "@/components/flow/voice-controls";
 import { Button } from "@/components/ui/button";
 import { createTransition } from "@/lib/motion";
 import {
@@ -51,7 +52,9 @@ export function DescribeStep({
   busy,
   error,
   headingRef,
+  voiceMaxSeconds,
 }: {
+  voiceMaxSeconds: number;
   idea: string;
   context: string;
   onIdeaChange: (value: string) => void;
@@ -73,6 +76,25 @@ export function DescribeStep({
   const tooLong = idea.length > MAX_INPUT_CHARS;
   const contextTooLong = context.length > MAX_CONTEXT_CHARS;
   const canSubmit = !busy && !tooShort && !tooLong && !contextTooLong;
+
+  /** Put finished speech where the cursor is, keeping the original script. */
+  const insertSpeech = (spoken: string) => {
+    const field = ideaRef.current;
+    if (!field) return;
+    const text = spoken.trim();
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const before = field.value.slice(0, start);
+    const after = field.value.slice(end);
+    const lead = before && !/\s$/.test(before) ? " " : "";
+    const room = MAX_INPUT_CHARS - before.length - after.length - lead.length;
+    if (room <= 0) return;
+    const piece = text.slice(0, room);
+    const tail = after && !/^\s/.test(after) ? " " : "";
+    const caret = before.length + lead.length + piece.length;
+    onIdeaChange(`${before}${lead}${piece}${tail}${after}`);
+    requestAnimationFrame(() => field.setSelectionRange(caret, caret));
+  };
 
   return (
     <form
@@ -107,6 +129,12 @@ export function DescribeStep({
             className="console-input block w-full resize-y rounded-md border border-line bg-raised px-4 py-3.5 font-mono text-[0.9375rem] leading-relaxed text-foreground transition-colors duration-150 outline-none placeholder:text-dim read-only:cursor-progress hover:border-line-strong focus:border-line-strong focus-visible:outline-none"
           />
         </div>
+
+        <VoiceControls
+          maxSeconds={voiceMaxSeconds}
+          disabled={busy}
+          onFinal={insertSpeech}
+        />
 
         <div className="flex items-center justify-between gap-3 text-sm">
           <p id="idea-count" className="text-muted-foreground">

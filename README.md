@@ -110,3 +110,10 @@ pnpm llm:check     # four checks, each prints PASS or FAIL, no keys are shown
 ## Deploying
 
 Hosting is Vercel with Neon Postgres. Deployment steps arrive with the features that need them.
+
+## Voice, history and share links
+
+- **Voice** needs a browser with the Web Speech API (Chrome, Edge or Safari). It is capped at `VOICE_MAX_SECONDS` (300).
+- **History** is kept in your browser only (last 50 prompts). Clearing site data removes it.
+- **Share** makes a public read-only link at `/p/<slug>`. "Stop sharing" removes it at once. The delete code lives in your browser's history, so clearing history means you can no longer stop a link from there.
+- After pulling, run `pnpm db:migrate` to add the share columns (migration 0003).

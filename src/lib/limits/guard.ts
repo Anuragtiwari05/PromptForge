@@ -13,6 +13,22 @@ export type GuardResult =
  */
 const DEV_SALT = "promptforge-development-salt";
 
+/** The caller's hashed IP. Throws if a real deployment has no salt. */
+export function resolveIp(
+  request: Request,
+  env: ServerEnv,
+): { ip: string; ipHash: string } {
+  const salt =
+    env.IP_HASH_SALT ?? (isRealDeployment(env) ? undefined : DEV_SALT);
+  if (!salt) {
+    throw new Error(
+      "IP_HASH_SALT is not set. Generate one (see .env.example) and add it to .env.local.",
+    );
+  }
+  const ip = getClientIp(request.headers);
+  return { ip, ipHash: hashIp(ip, salt) };
+}
+
 /**
  * Hash the caller's IP and enforce the limits. Route handlers that call an AI
  * provider start with this and pass `ipHash` to the AI layer so the call is

@@ -9,7 +9,10 @@ import { SummaryStep } from "@/components/flow/summary-step";
 import { GenerateView } from "@/components/forge/generate-view";
 import type { StationStates } from "@/components/pet-track";
 import { TargetStep } from "@/components/flow/target-step";
+import { SavedCopy } from "@/components/history/saved-copy";
 import { Button } from "@/components/ui/button";
+import type { HistoryEntry } from "@/lib/history/store";
+import { OPEN_HISTORY_EVENT } from "@/lib/history/use-history";
 import {
   ApiError,
   createSession,
@@ -105,7 +108,10 @@ function stepKey(
  */
 export function ForgeFlow({
   onStations,
+  voiceMaxSeconds,
 }: {
+  /** How long one voice recording may last, from the server settings. */
+  voiceMaxSeconds: number;
   /** Lets the PET track at the top of the panel follow the generation. */
   onStations?: (stations: StationStates) => void;
 }) {
@@ -124,6 +130,8 @@ export function ForgeFlow({
   const [error, setError] = useState<UiError | null>(null);
   const [changingTool, setChangingTool] = useState(false);
   const [direction, setDirection] = useState<1 | -1>(1);
+  // A History entry whose session is gone, shown read-only.
+  const [savedCopy, setSavedCopy] = useState<HistoryEntry | null>(null);
 
   const token = useRef<string | null>(null);
   // The last request, so "Try again" can repeat it with the same input.
@@ -175,6 +183,38 @@ export function ForgeFlow({
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // History asked to open an entry: the full session when the server still has
+  // it, otherwise the copy saved in this browser.
+  useEffect(() => {
+    let latest = 0;
+    const onOpen = (event: Event) => {
+      const entry = (event as CustomEvent<HistoryEntry>).detail;
+      const ticket = ++latest;
+      setError(null);
+      fetchSession(entry.sessionId, entry.token)
+        .then((response) => {
+          if (ticket !== latest) return;
+          token.current = entry.token;
+          setSessionToken(entry.token);
+          saveStoredSession({ id: entry.sessionId, token: entry.token });
+          focusNextHeading.current = true;
+          setSavedCopy(null);
+          setForging(false);
+          setChangingTool(false);
+          setDirection(1);
+          setSession(response.session);
+        })
+        .catch(() => {
+          if (ticket !== latest) return;
+          focusNextHeading.current = true;
+          setDirection(1);
+          setSavedCopy(entry);
+        });
+    };
+    window.addEventListener(OPEN_HISTORY_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_HISTORY_EVENT, onOpen);
   }, []);
 
   const apply = useCallback(
@@ -281,12 +321,19 @@ export function ForgeFlow({
     focusNextHeading.current = true;
     setDirection(-1);
     setSession(null);
+    setSavedCopy(null);
     setChangingTool(false);
     setError(null);
   };
 
-  const step = stepFor(session, changingTool, forging);
-  const key = loading ? "loading" : stepKey(session, changingTool, forging);
+  const step = savedCopy ? "saved" : stepFor(session, changingTool, forging);
+  const key = loading
+    ? "loading"
+    : savedCopy
+      ? `saved-${savedCopy.sessionId}`
+      : step === "generate"
+        ? `generate-${session?.id}`
+        : stepKey(session, changingTool, forging);
   const hasQuestions =
     session?.rounds.some((r) => r.questions.length > 0) ?? false;
   const motionProps = stepSlide(direction, reduced);
@@ -322,6 +369,10 @@ export function ForgeFlow({
             </div>
           )}
 
+          {!loading && savedCopy && (
+            <SavedCopy entry={savedCopy} headingRef={headingRef} />
+          )}
+
           {!loading && step === "describe" && (
             <DescribeStep
               idea={idea}
@@ -332,6 +383,7 @@ export function ForgeFlow({
               busy={busy === "create"}
               error={error}
               headingRef={headingRef}
+              voiceMaxSeconds={voiceMaxSeconds}
             />
           )}
 
@@ -405,7 +457,7 @@ export function ForgeFlow({
         </motion.div>
       </AnimatePresence>
 
-      {session && step !== "describe" && (
+      {(savedCopy || (session && step !== "describe")) && (
         <div>
           <Button
             type="button"

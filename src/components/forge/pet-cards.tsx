@@ -5,63 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { petSchema, type Pet } from "@/lib/forge/schemas";
 import { createTransition } from "@/lib/motion";
-
-type PartName = "persona" | "environment" | "task";
-type Kind = "text" | "area" | "lines";
-
-interface Field {
-  key: string;
-  label: string;
-  kind: Kind;
-}
-
-const PARTS: Array<{
-  name: PartName;
-  title: string;
-  hint: string;
-  fields: Field[];
-}> = [
-  {
-    name: "persona",
-    title: "Persona",
-    hint: "Who the AI tool acts as",
-    fields: [
-      { key: "role", label: "Role", kind: "text" },
-      { key: "expertise", label: "Expertise", kind: "lines" },
-      { key: "tone", label: "Tone", kind: "text" },
-    ],
-  },
-  {
-    name: "environment",
-    title: "Environment",
-    hint: "The situation it works in",
-    fields: [
-      { key: "project", label: "Project", kind: "area" },
-      { key: "stack", label: "Stack", kind: "lines" },
-      { key: "existing_code", label: "Existing code", kind: "area" },
-      { key: "users", label: "Users", kind: "text" },
-      { key: "constraints", label: "Constraints", kind: "lines" },
-      { key: "assumptions", label: "Assumptions", kind: "lines" },
-    ],
-  },
-  {
-    name: "task",
-    title: "Task",
-    hint: "Exactly what to do",
-    fields: [
-      { key: "goal", label: "Goal", kind: "area" },
-      { key: "requirements", label: "Requirements", kind: "lines" },
-      { key: "steps", label: "Steps", kind: "lines" },
-      {
-        key: "acceptance_criteria",
-        label: "Acceptance criteria",
-        kind: "lines",
-      },
-      { key: "out_of_scope", label: "Out of scope", kind: "lines" },
-      { key: "output_format", label: "Output format", kind: "area" },
-    ],
-  },
-];
+import { PET_PARTS as PARTS, type PartName } from "@/lib/forge/pet-fields";
 
 type Section = Record<string, string | string[]>;
 

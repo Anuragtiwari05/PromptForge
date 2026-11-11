@@ -281,3 +281,15 @@ Free-tier keys hit per-minute token limits on back-to-back calls. A 429's `Retry
 ## Interface notes
 
 The forge panel keeps the Phase 2 controls; the prompt is on the left and the score panel on the right from the `lg` breakpoint, stacked below it. Scores count up from 0 with the ring (`countUp`, `scoreRing`), the bars draw with a stagger, and evidence shows on hover and on keyboard focus. The output console scrolls inside a fixed height and follows the stream. Clipboard text on Windows is read back with CRLF line endings by the operating system; the copied text is the exact prompt.
+
+## Voice input
+
+Voice uses the browser's Web Speech API, so there is no paid service and the audio goes to the browser's own speech service (stated next to the mic). The logic is a pure reducer in `src/lib/voice/state.ts` (`idle`, `starting`, `listening`, `stopping`, `error`) driven by `useVoiceInput`, so the 5 minute limit (`VOICE_MAX_SECONDS`, passed from the server) and the automatic restart after a pause are unit tested. Silence after speech is treated as a pause and restarts; silence before any speech is the `no-speech` error. More than three restarts within one second counts as an error, so a failing browser cannot loop. Interim text shows on a lighter line under the box; only final text is inserted, at the cursor. The level meter uses its own audio stream, and if that fails only the meter is hidden. Where there is no recognizer the mic is not rendered and a help mark carries the tip.
+
+## History
+
+History is `localStorage` only (`pf-history`, newest first, 50 entries, one per session). Each entry keeps the session token, so opening it asks the server for the full session first and falls back to a read-only saved copy (Copy and Download still work). Share links and their delete codes are kept in the entry; deleting an entry that has a link, or clearing history, warns that the link will stay online and cannot be stopped from this browser afterwards.
+
+## Share links
+
+`POST /api/share` takes a session id and version, authenticates with the session token, and copies the prompt and PET from the saved session, so a link can only show something PromptForge produced. The slug is 144 random bits; the delete code is returned once and only its SHA-256 is stored (`delete_token_hash`, compared in constant time). Creation is limited to 10 per IP per hour. `/p/[slug]` is `noindex` and renders the prompt with react-markdown and rehype-sanitize. Claude-format prompts are full of tags like `<persona>`, which Markdown would treat as raw HTML and drop, so tags are escaped to text outside code before rendering.

@@ -18,7 +18,7 @@ import { useIntroAnimation } from "@/lib/use-motion";
  * output console appears only while something is forging or has been forged,
  * which today is only the development preview.
  */
-export function ForgePanel() {
+export function ForgePanel({ voiceMaxSeconds }: { voiceMaxSeconds: number }) {
   const [view, setView] = useState<ForgeView>(IDLE_VIEW);
   const panelRef = useIntroAnimation<HTMLElement>("rise", INTRO_TIMELINE.panel);
 
@@ -40,7 +40,7 @@ export function ForgePanel() {
     >
       <PetTrack stations={view.stations} />
 
-      <ForgeFlow onStations={setStations} />
+      <ForgeFlow onStations={setStations} voiceMaxSeconds={voiceMaxSeconds} />
 
       {showOutput && <OutputConsole text={view.text} forging={view.forging} />}
 

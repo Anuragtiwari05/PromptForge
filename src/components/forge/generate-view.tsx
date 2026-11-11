@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, Copy, Download, Square } from "lucide-react";
+import { Check, Copy, Download, Link2, Share2, Square } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { ErrorNotice } from "@/components/flow/error-notice";
+import { ErrorNotice, type UiError } from "@/components/flow/error-notice";
 import { StepHeading } from "@/components/flow/step-heading";
 import { PetCards } from "@/components/forge/pet-cards";
 import { ScorePanel } from "@/components/forge/score-panel";
@@ -11,7 +11,11 @@ import { useGeneration } from "@/components/forge/use-generation";
 import { OutputConsole } from "@/components/output-console";
 import { IDLE_STATIONS, type StationStates } from "@/components/pet-track";
 import { Button } from "@/components/ui/button";
+import { createShareLink, deleteShareLink, ApiError } from "@/lib/client/api";
 import { TARGETS, type Pet, type Target } from "@/lib/forge/schemas";
+import { sessionTitle } from "@/lib/forge/title";
+import { loadHistory, recordHistory, saveShare } from "@/lib/history/store";
+import { useHistory } from "@/lib/history/use-history";
 import { TARGET_INFO, type SessionView } from "@/lib/session/schemas";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +76,53 @@ export function GenerateView({
   const [change, setChange] = useState("");
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   const started = useRef(false);
+  const [sharing, setSharing] = useState<"idle" | "creating" | "removing">(
+    "idle",
+  );
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [shareError, setShareError] = useState<UiError | null>(null);
+
+  // Save to browser history after every new version and every new score.
+  const latest = versions.at(-1) ?? null;
+  const latestScore = latest?.score?.overall ?? null;
+  const latestContent = latest?.content ?? null;
+  const latestTarget = latest?.target ?? null;
+  useEffect(() => {
+    if (latestContent === null || latestTarget === null || !pet) return;
+    // Opening an old entry must not make it look freshly edited.
+    const existing = loadHistory().find((e) => e.sessionId === session.id);
+    if (
+      existing &&
+      existing.content === latestContent &&
+      existing.score === latestScore &&
+      existing.target === latestTarget &&
+      existing.token === token
+    )
+      return;
+    recordHistory({
+      sessionId: session.id,
+      token,
+      title: sessionTitle(session.understoodGoal, session.originalInput),
+      target: latestTarget,
+      score: latestScore,
+      content: latestContent,
+      pet,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [
+    session.id,
+    session.understoodGoal,
+    session.originalInput,
+    token,
+    latestTarget,
+    latestScore,
+    latestContent,
+    pet,
+  ]);
+
+  const entries = useHistory();
+  const saved = entries.find((entry) => entry.sessionId === session.id);
+  const share = viewing ? saved?.shares[String(viewing.number)] : undefined;
 
   // The visitor just pressed Forge: start once.
   useEffect(() => {
@@ -142,6 +193,58 @@ export function GenerateView({
       setCopied("failed");
     }
     setTimeout(() => setCopied("idle"), 2000);
+  };
+
+  const toUi = (caught: unknown): UiError =>
+    caught instanceof ApiError
+      ? { message: caught.message, retryable: caught.retryable }
+      : {
+          message: "Something went wrong. Try again in a moment.",
+          retryable: true,
+        };
+
+  const createLink = async () => {
+    if (!viewing) return;
+    setSharing("creating");
+    setShareError(null);
+    try {
+      const created = await createShareLink(session.id, token, viewing.number);
+      saveShare(session.id, viewing.number, created);
+    } catch (caught) {
+      setShareError(toUi(caught));
+    } finally {
+      setSharing("idle");
+    }
+  };
+
+  const copyLink = async () => {
+    if (!share) return;
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/p/${share.slug}`,
+      );
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      setShareError({
+        message: `Couldn't copy the link. It is ${window.location.origin}/p/${share.slug}`,
+        retryable: false,
+      });
+    }
+  };
+
+  const stopSharing = async () => {
+    if (!viewing || !share) return;
+    setSharing("removing");
+    setShareError(null);
+    try {
+      await deleteShareLink(share.slug, share.deleteToken);
+      saveShare(session.id, viewing.number, null);
+    } catch (caught) {
+      setShareError(toUi(caught));
+    } finally {
+      setSharing("idle");
+    }
   };
 
   const download = () => {
@@ -222,7 +325,7 @@ export function GenerateView({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {gen.running && gen.stage !== "score" && (
                 <Button
                   type="button"
@@ -270,11 +373,78 @@ export function GenerateView({
                 <Download aria-hidden="true" className="size-4" />
                 Download .md
               </Button>
+              {share ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy || sharing !== "idle"}
+                    onClick={() => void copyLink()}
+                  >
+                    {linkCopied ? (
+                      <Check
+                        aria-hidden="true"
+                        className="size-4"
+                        strokeWidth={3}
+                      />
+                    ) : (
+                      <Link2 aria-hidden="true" className="size-4" />
+                    )}
+                    {linkCopied ? "Link copied" : "Copy link"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy || sharing !== "idle"}
+                    onClick={() => void stopSharing()}
+                  >
+                    {sharing === "removing" ? "Stopping" : "Stop sharing"}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!hasVersion || busy || sharing !== "idle"}
+                  onClick={() => void createLink()}
+                >
+                  <Share2 aria-hidden="true" className="size-4" />
+                  {sharing === "creating" ? "Sharing" : "Share"}
+                </Button>
+              )}
             </div>
           </div>
           <p role="status" className="sr-only">
             {copied === "done" ? "Copied to clipboard" : ""}
+            {linkCopied ? "Link copied to clipboard" : ""}
           </p>
+          {share && (
+            <p className="text-sm text-muted-foreground">
+              Anyone with the link can read this version, at{" "}
+              <a
+                href={`/p/${share.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                /p/{share.slug}
+              </a>
+              . Stop sharing to take it offline.
+            </p>
+          )}
+          {shareError && (
+            <ErrorNotice
+              error={shareError}
+              onRetry={
+                shareError.retryable
+                  ? () => void (share ? stopSharing() : createLink())
+                  : undefined
+              }
+            />
+          )}
 
           <OutputConsole text={consoleText} forging={forging} />
 

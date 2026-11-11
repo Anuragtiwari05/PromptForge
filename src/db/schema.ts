@@ -53,11 +53,21 @@ export const sharedPrompts = pgTable(
     content: text("content").notNull(),
     /** The Persona, Environment and Task cards. */
     pet: jsonb("pet").notNull(),
+    /** sha256 of the delete token. The token is shown once and kept by the sharer. */
+    deleteTokenHash: text("delete_token_hash").notNull().default(""),
+    /** Hash of the sharer's IP, used only to limit how many links one IP makes. */
+    ipHash: text("ip_hash").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
-  (table) => [uniqueIndex("shared_prompts_slug_idx").on(table.slug)],
+  (table) => [
+    uniqueIndex("shared_prompts_slug_idx").on(table.slug),
+    index("shared_prompts_ip_hash_created_at_idx").on(
+      table.ipHash,
+      table.createdAt,
+    ),
+  ],
 );
 
 /**

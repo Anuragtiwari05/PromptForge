@@ -1,5 +1,10 @@
 import type { ZodType } from "zod";
 import {
+  createShareResponseSchema,
+  DELETE_TOKEN_HEADER,
+  type CreateShareResponse,
+} from "@/lib/share/schemas";
+import {
   apiErrorBodySchema,
   sessionResponseSchema,
   type AnswersRequest,
@@ -175,6 +180,44 @@ export function sendScore(
     body: { version },
     schema: sessionResponseSchema,
   });
+}
+
+/** Create a public read-only link for one version of a prompt. */
+export async function createShareLink(
+  sessionId: string,
+  token: string,
+  version: number,
+): Promise<CreateShareResponse> {
+  return call("/api/share", {
+    token,
+    body: { sessionId, version },
+    schema: createShareResponseSchema,
+  });
+}
+
+/** Stop sharing. A link that is already gone counts as stopped. */
+export async function deleteShareLink(
+  slug: string,
+  deleteToken: string,
+): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/share/${encodeURIComponent(slug)}`, {
+      method: "DELETE",
+      headers: { [DELETE_TOKEN_HEADER]: deleteToken },
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("network", NETWORK_MESSAGE);
+  }
+  if (response.ok || response.status === 404) return;
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    // Use the generic message.
+  }
+  throw errorFromPayload(response.status, payload);
 }
 
 export function sendEdit(id: string, token: string): Promise<SessionResponse> {
