@@ -34,6 +34,22 @@ export default function GlobalError({
           </p>
           <button
             type="button"
+            onClick={() => window.history.back()}
+            style={{
+              background: "transparent",
+              color: "#fafafa",
+              border: "1px solid #404040",
+              borderRadius: 6,
+              padding: "10px 18px",
+              fontSize: 16,
+              cursor: "pointer",
+              marginRight: 12,
+            }}
+          >
+            ← Back
+          </button>
+          <button
+            type="button"
             onClick={reset}
             style={{
               background: "#fafafa",

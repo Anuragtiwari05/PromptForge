@@ -11,7 +11,7 @@ test("Back goes one step at a time, from the result to the idea, and keeps what 
   page,
 }) => {
   await page.goto("/");
-  await expect(back(page)).toHaveCount(0);
+  await expect(back(page)).toBeVisible();
 
   // Idea -> questions: Back returns to the idea with the text still there.
   await describe(page, IDEA);

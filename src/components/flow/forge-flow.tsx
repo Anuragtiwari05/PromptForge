@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ClarifyStep } from "@/components/flow/clarify-step";
@@ -10,6 +9,7 @@ import { SummaryStep } from "@/components/flow/summary-step";
 import { GenerateView } from "@/components/forge/generate-view";
 import type { StationStates } from "@/components/pet-track";
 import { TargetStep } from "@/components/flow/target-step";
+import { GO_BACK_EVENT } from "@/components/back-button";
 import { SavedCopy } from "@/components/history/saved-copy";
 import { Button } from "@/components/ui/button";
 import type { HistoryEntry } from "@/lib/history/store";
@@ -399,6 +399,30 @@ export function ForgeFlow({
   useEffect(() => {
     goBackRef.current = goBack;
   });
+  // The header's back arrow: step back here if possible, otherwise let it leave the page.
+  const handleHeaderBack = () => {
+    if (loading) return true;
+    if (savedCopy) {
+      startOver();
+      return true;
+    }
+    if (step === "describe") return false;
+    goBack();
+    return true;
+  };
+  const headerBackRef = useRef(handleHeaderBack);
+  useEffect(() => {
+    headerBackRef.current = handleHeaderBack;
+  });
+  useEffect(() => {
+    const onHeaderBack = (event: Event) => {
+      const detail = (event as CustomEvent<{ handled: boolean }>).detail;
+      detail.handled = headerBackRef.current();
+    };
+    window.addEventListener(GO_BACK_EVENT, onHeaderBack);
+    return () => window.removeEventListener(GO_BACK_EVENT, onHeaderBack);
+  }, []);
+
   const sentinel = useRef(false);
   const [pops, setPops] = useState(0);
   const pastFirstStep = !loading && step !== "describe" && step !== "saved";
@@ -536,18 +560,6 @@ export function ForgeFlow({
 
       {(savedCopy || (session && step !== "describe")) && (
         <div className="flex flex-wrap items-center gap-2">
-          {!savedCopy && step !== "describe" && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!canGoBack}
-              onClick={goBack}
-            >
-              <ArrowLeft aria-hidden="true" />
-              Back
-            </Button>
-          )}
           <Button
             type="button"
             variant="ghost"
